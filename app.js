@@ -339,17 +339,37 @@ function updateSyncIndicators(state) {
   document.querySelectorAll("[data-sync-status]").forEach(el=>{el.textContent=state.message;el.title=state.error||state.message;});
   document.querySelectorAll("[data-sync-error]").forEach(el=>{el.textContent=state.error;el.hidden=!state.error;});
 }
+function sharedAccountOrigin(value) {
+  if(typeof value!=="string")return "";
+  try {
+    const url=new URL(value);
+    if(!["https:","http:"].includes(url.protocol)||url.username||url.password||url.pathname!=="/"||url.search||url.hash)return "";
+    return value===url.origin||value===url.origin+"/"?url.origin:"";
+  } catch {return "";}
+}
 function accountPanelHtml() {
-  const state=archiveSync.state;
+  const state=archiveSync.state,shared=state.authentication&&state.authentication.mode==="ff14web";
   const status=`<p class="sync-summary" data-sync-status>${esc(state.message)}</p><p class="sync-error" data-sync-error ${state.error?"":"hidden"}>${esc(state.error)}</p><button class="text-btn" type="button" data-action="sync-retry">${icon("refresh")} 重试同步／获取最新记录</button>`;
+  if(shared) {
+    const origin=sharedAccountOrigin(state.authentication.origin);
+    const manage=origin?`<p><a class="text-btn" href="${esc(origin)}" target="_blank" rel="noopener noreferrer">前往 FF14WEB 注册／管理账号 ${icon("external")}</a></p>`:"";
+    if(state.user&&!state.user.isGuest)return `<section class="account-panel"><h3>FF14WEB 统一账号 · ${esc(state.user.username)}</h3>${status}<p>当前档案保存到站点数据库；在其他浏览器使用同一 FF14WEB 账号登录可继续收藏。同名旧收藏站账号不会自动合并。</p>${manage}<p>退出仅结束当前收藏站的会话，不会退出 FF14WEB 原站或其他设备。</p><button class="secondary-btn" type="button" data-action="account-logout">退出当前收藏站</button></section>`;
+    return `<section class="account-panel"><h3>FF14WEB 统一账号</h3>${status}<p>访客也可保存收藏档案。请使用 FF14WEB 网站账号，不是 FF14 游戏账号；密码由原站验证，已启用二次验证时需填写原站的 6 位动态验证码。两站使用统一账号，仍需在本站登录，不代表跨站免登录。同名旧收藏站账号不会自动合并。</p>${manage}<form id="account-form"><div class="form-field"><label for="account-name">FF14WEB 用户名或 UID</label><input id="account-name" name="username" autocomplete="username" minlength="1" maxlength="100" required placeholder="原站用户名或 UID，1～100 字符"></div><div class="form-field"><label for="account-password">FF14WEB 密码</label><input id="account-password" name="password" type="password" autocomplete="current-password" minlength="1" maxlength="256" required placeholder="原站密码，1～256 字符"></div><div class="form-field"><label for="account-two-factor">二次验证码（如已启用）</label><input id="account-two-factor" name="twoFactorCode" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="可选，6 位动态验证码"></div><label class="account-merge"><input type="checkbox" name="mergeGuest" ${data.profile.demo?"disabled":"checked"}> 登录时合并当前访客收藏（演示记录不会合并）</label><div class="form-actions"><button class="primary-btn" type="submit" name="mode" value="login">使用 FF14WEB 账号登录</button></div></form></section>`;
+  }
   if(state.user&&!state.user.isGuest)return `<section class="account-panel"><h3>收藏站账号 · ${esc(state.user.username)}</h3>${status}<p>当前档案保存到站点数据库；在其他浏览器登录同一账号可继续收藏。</p><button class="secondary-btn" type="button" data-action="account-logout">退出账号</button></section>`;
   return `<section class="account-panel"><h3>账号与数据库</h3>${status}<p>访客档案已连接时会保存到数据库。注册后可在其他浏览器登录；这里使用独立的收藏站账号，请勿填写游戏账号密码。</p><form id="account-form"><div class="form-field"><label for="account-name">收藏站账号</label><input id="account-name" name="username" autocomplete="username" minlength="3" maxlength="32" required placeholder="3～32 位中文、字母或数字"></div><div class="form-field"><label for="account-password">密码</label><input id="account-password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="8～128 位"></div><label class="account-merge"><input type="checkbox" name="mergeGuest" ${data.profile.demo?"disabled":"checked"}> 登录时合并当前访客收藏（演示记录不会合并）</label><div class="form-actions"><button class="primary-btn" type="submit" name="mode" value="login">登录并同步</button><button class="secondary-btn" type="submit" name="mode" value="register">注册并保留当前档案</button></div></form></section>`;
 }
 async function submitAccount(form,mode) {
   const buttons=[...form.querySelectorAll("button")];buttons.forEach(x=>x.disabled=true);
   try {
-    const values=new FormData(form);
-    await archiveSync.authenticate(mode,{username:String(values.get("username")||""),password:String(values.get("password")||""),mergeGuest:values.has("mergeGuest")&&!data.profile.demo});
+    const values=new FormData(form),shared=archiveSync.state.authentication&&archiveSync.state.authentication.mode==="ff14web";
+    const credentials={username:String(values.get("username")||""),password:String(values.get("password")||""),mergeGuest:values.has("mergeGuest")&&!data.profile.demo};
+    if(shared) {
+      mode="login";
+      const code=String(values.get("twoFactorCode")||"");
+      if(code)credentials.twoFactorCode=code;
+    }
+    await archiveSync.authenticate(mode,credentials);
     openProfile();toast(mode==="register"?"账号已创建，当前档案已保留":"已登录并载入账号档案");
   }catch(error){toast(error.message);}finally{buttons.forEach(x=>x.disabled=false);}
 }
@@ -358,7 +378,8 @@ async function reconnectArchive() {
   toast(ok?"档案已与数据库同步":archiveSync.state.error||"本机记录已保留，请稍后重试");
 }
 async function logoutAccount() {
-  try { await archiveSync.logout();openProfile();toast("已退出账号，账号收藏仍保存在数据库"); }
+  const shared=archiveSync.state.authentication&&archiveSync.state.authentication.mode==="ff14web";
+  try { await archiveSync.logout();openProfile();toast(shared?"已退出当前收藏站；FF14WEB 原站及其他设备仍保持登录":"已退出账号，账号收藏仍保存在数据库"); }
   catch(error){toast(error.message);}
 }
 
@@ -729,7 +750,7 @@ function openDetail(key, remember = true) {
 }
 function openProfile() {
   showModal(
-    `<div class="simple-modal"><div class="eyebrow" style="margin-bottom:12px">YOUR PERSONAL ARCHIVE</div><h2 id="modal-title">你的冒险档案</h2><p class="muted">给藏馆留一个名字，让每一份收藏都属于你。<br>档案可保存到当前站点数据库，浏览器保留离线备份。无需提供游戏账号或密码。</p><form id="profile-form"><div class="form-field"><label for="profile-name">冒险者昵称</label><input id="profile-name" name="name" maxlength="18" required value="${esc(data.profile.name)}"></div><div class="form-field"><label for="profile-server">服务器 / 冒险世界</label><input id="profile-server" name="server" maxlength="24" value="${esc(data.profile.server)}"></div><div class="form-actions"><button class="primary-btn" type="submit">${icon("check")} 保存档案</button><button class="secondary-btn" type="button" data-action="close-modal">稍后再说</button></div></form>${accountPanelHtml()}<div class="data-actions"><h3>数据与备份 ${data.profile.demo ? '<span class="tag">当前为演示档案</span>' : ""}</h3><p>本机已保存 ${countOwned()} 件收藏、${data.wishlist.length} 件心愿和 ${data.plan.length} 个计划目标。数据库连接时会自动同步；访客身份依赖本浏览器会话，跨设备使用请注册账号。建议定期导出备份。</p><div class="form-actions"><button class="secondary-btn" data-action="export">${icon("download")} 导出档案</button><button class="secondary-btn" data-action="import">${icon("upload")} 导入备份</button><button class="secondary-btn danger-btn" data-action="clear-request">${icon("refresh")} ${data.profile.demo ? "清空演示，开始收藏" : "清空当前档案"}</button></div><input id="import-file" type="file" accept=".json,application/json" hidden></div></div>`,
+    `<div class="simple-modal"><div class="eyebrow" style="margin-bottom:12px">YOUR PERSONAL ARCHIVE</div><h2 id="modal-title">你的冒险档案</h2><p class="muted">给藏馆留一个名字，让每一份收藏都属于你。<br>档案可保存到当前站点数据库，浏览器保留离线备份。无需提供游戏账号或密码。</p><form id="profile-form"><div class="form-field"><label for="profile-name">冒险者昵称</label><input id="profile-name" name="name" maxlength="18" required value="${esc(data.profile.name)}"></div><div class="form-field"><label for="profile-server">服务器 / 冒险世界</label><input id="profile-server" name="server" maxlength="24" value="${esc(data.profile.server)}"></div><div class="form-actions"><button class="primary-btn" type="submit">${icon("check")} 保存档案</button><button class="secondary-btn" type="button" data-action="close-modal">稍后再说</button></div></form>${accountPanelHtml()}<div class="data-actions"><h3>数据与备份 ${data.profile.demo ? '<span class="tag">当前为演示档案</span>' : ""}</h3><p>本机已保存 ${countOwned()} 件收藏、${data.wishlist.length} 件心愿和 ${data.plan.length} 个计划目标。数据库连接时会自动同步；访客身份依赖本浏览器会话，${archiveSync.state.authentication&&archiveSync.state.authentication.mode==="ff14web"?"跨设备使用请登录同一 FF14WEB 账号":"跨设备使用请注册账号"}。建议定期导出备份。</p><div class="form-actions"><button class="secondary-btn" data-action="export">${icon("download")} 导出档案</button><button class="secondary-btn" data-action="import">${icon("upload")} 导入备份</button><button class="secondary-btn danger-btn" data-action="clear-request">${icon("refresh")} ${data.profile.demo ? "清空演示，开始收藏" : "清空当前档案"}</button></div><input id="import-file" type="file" accept=".json,application/json" hidden></div></div>`,
     "profile",
   );
 }
@@ -747,6 +768,10 @@ function openAbout() {
 }
 // Newest website changes first; these announcements are shared by every archive.
 const siteAnnouncements = [
+  {
+    date: "2026-11-29", title: "统一账号接入（可选部署模式）",
+    text: "藏馆新增可选的 FF14WEB 统一账号接入模式，由部署者配置启用后，可使用原站用户名或 UID、密码及所需的二次验证码登录。默认仍使用本地账号；统一账号不代表跨站免登录，同名旧收藏站账号不会自动合并。",
+  },
   {
     date: "2026-11-27", title: "专属收集计划简化",
     text: "计划设置保留藏品分类、排除付费与心愿优先，移除冒险方式和时间预算，每次推荐最多 3 个未收藏目标。",

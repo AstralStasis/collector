@@ -49,9 +49,47 @@ DB_TABLE_PREFIX=collector_
 
 配合 DB_HOST、DB_PORT、DB_USER、DB_PASSWORD 等连接字段使用；推荐为本项目准备独立的服务端数据库凭据。DB_HOST、DB_PORT、DB_USER、DB_PASSWORD、DB_NAME 任一出现（包括空值）时，默认表前缀为 collector_。只使用旧 MYSQL_* 或 MYSQL_URL 的现有身份配置保持空前缀，以继续访问原有数据；单独添加 DB_CONNECTION_LIMIT、DB_CONNECT_TIMEOUT、DB_SSL 或 DB_SSL_CA 等调优配置不会更改此前缀。不会自动改前缀或迁移现有数据。使用 DB_* 身份时，只接受显式 DB_TABLE_PREFIX，否则固定使用 collector_，忽略遗留 MYSQL_TABLE_PREFIX，避免环境残留切换到旧表。使用 legacy 身份时，按 DB_TABLE_PREFIX > MYSQL_TABLE_PREFIX > 空前缀选择。显式 DB_TABLE_PREFIX= 始终保留空字符串。前缀只允许空字符串或匹配 ^[a-z][a-z0-9_]{0,31}$，更改前缀会切换所访问的表，请先确认目标并备份。
 
-同库不同表不共享 users 表、账号、会话或 SSO；两站分别注册和登录。部署时使用不同主机名（可为不同子域名），不要只依赖端口或路径分站；Cookie 不按端口隔离。两站各自配置独立 Origin 与 CSRF 防护，保持前端同源访问各自后端，不使用通配 CORS；数据库凭据仅保存在服务端，并按各自实际业务需要授予最小库／表权限。
+默认 local 模式下，同库不同表不共享账号或会话；两站分别注册和登录。需要统一账号时，使用下文显式可选的 FF14WEB 共享认证模式，而不是合并 users 表。部署时使用不同主机名（可为不同子域名），不要只依赖端口或路径分站；Cookie 不按端口隔离。两站各自配置独立 Origin 与 CSRF 防护，保持前端同源访问各自后端，不使用通配 CORS；数据库凭据仅保存在服务端，并按各自实际业务需要授予最小库／表权限。
 
 启动前会核对当前命名空间内可见的既有表结构、键、约束、触发器与入站外键，冲突时在首条建表语句之前拒绝；不会改造或接管 FF14WEB 的 users 表。元数据检查不是无条件的数据库安全隔离证明：MySQL 的信息模式受检查账号权限限制，[查看触发器元数据需要该表的 TRIGGER 权限](https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/information-schema-triggers-table.html)。共库上线前，必须由可见完整拓扑的数据库管理员审计，确保 Collector 表没有触发器、没有来自其他站点的入站外键，也没有跨命名空间的外键；运行期间不得另行添加这些关联。不要为让检查“看得见”而给应用账号扩大另一站点的业务权限，也不要直接在业务库运行 FF14WEB 的完整初始化脚本。
+
+### 可选的 FF14WEB 统一账号
+
+默认 AUTH_MODE=local 继续使用收藏站独立账号。希望两站使用同一套账号时，可启用以下服务端配置；域名和库名必须替换为实际部署值：
+
+```dotenv
+AUTH_MODE=ff14web
+FF14WEB_ORIGIN=https://hunt.example.com
+DATABASE_CLIENT=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=ffxiv_hunt_control
+DB_USER=collector_app
+DB_PASSWORD=replace-with-your-database-password
+DB_TABLE_PREFIX=collector_
+PUBLIC_ORIGIN=https://archive.example.com
+NODE_ENV=production
+COOKIE_SECURE=true
+```
+
+- 两站必须连接同一 MySQL 数据库。FF14WEB 须已完成自己的正常安装并可通过 HTTPS 登录；收藏站不会初始化或修改原站的 users / auth_sessions。共享认证必须使用非空 Collector 表前缀，不支持 SQLite、空前缀或静默回退。生产必须使用固定、无账号密码／路径／查询的 HTTPS 原站 Origin，以及收藏站自己的 HTTPS PUBLIC_ORIGIN 和 Secure Cookie；仅非生产本机调试允许 loopback HTTP。
+- 收藏站登录框接受原站用户名或 UID、原站密码和已启用的 6 位二次验证码。后端只向固定 /api/v1/auth/login 发起登录，rememberMe 固定为 false；不复制 bcrypt 密码、不绕过原站 TOTP，不代理注册、QQ 登录、验证码管理或密码重置。这些操作请前往原站完成。
+- 原站 users.id 是稳定身份，收藏站建立独立 UUID 档案映射；相同用户名不会接管或合并已有本地账号。旧本地档案保持原样，需由用户先导出，再在目标统一账号中明确导入。只在登录时明确勾选后合并当前非演示访客的收藏，不合并其他已注册账号。
+- 收藏站仅保存上游 token 的 SHA-256 引用；原始 access/refresh token 不返回浏览器、不写入收藏站表。每次受保护的档案读写都会只读检查原站真实 auth_sessions、用户存在／active 与到期，并验证本地身份映射。原站“退出所有设备”、删号、停用或会话到期后，收藏站下次访问拒绝旧会话；原站登录服务故障或会话数据库查询失败时返回 503，不把验证错误当作访客继续写入。账号过期降级后，客户端备份旧离线档案，不自动写进新访客。
+- 收藏站 Cookie 为本机独立 HttpOnly / SameSite=Lax 会话，有效期不超过原站 access 会话（当前原站为 7 天）；写请求继续要求同源 Origin 与 CSRF。不共享宽域 Cookie、不把凭证放 URL，不启用通配 CORS。退出收藏站只注销当前收藏站会话，不擅自注销原站所有设备。
+- **这是统一账号＋绑定真实上游会话，不是跨域自动免登。** 已在原站登录后仍需在收藏站登录一次；原站没有安全身份查询／单次交接接口，本版本不会从原站 localStorage、QQ 票据或不验证身份的用户列表推断登录。也不使用原站 refresh，以免与原站的刷新竞态及重放规则互相影响。
+- 原站现有“普通退出”仅清除原站浏览器存储，不撤销服务端凭证；修改密码、启停 TOTP 也不自动吊销旧会话，收藏站不能承诺这些操作立即全站退出。要撤销全部会话请使用原站“退出所有设备”。停用被收藏站发现后当前本地绑定会清退；切回 local 或更换 FF14WEB_ORIGIN 也不会继续接纳此前的外部绑定。
+
+数据库账号在 Collector 十张表的必要权限之外，只需对原站身份和会话列 SELECT，不需要读取密码哈希、TOTP secret 或写入原站表。例如由管理员执行（库名／来源用户为占位，先核对实际部署）：
+
+```sql
+GRANT SELECT (id, username, status)
+  ON ffxiv_hunt_control.users TO 'collector_app'@'localhost';
+GRANT SELECT (token, user_id, expires_at)
+  ON ffxiv_hunt_control.auth_sessions TO 'collector_app'@'localhost';
+```
+
+注意原站本身以明文保存 access token；具有该列 SELECT 权限的 Collector 数据库凭据属于可信认证组件，必须妥善保护。仅在 Collector 表内保存哈希并不等于该数据库账号没有读取原站凭证的能力。不要扩大到原站密码／验证码列或授予原站写权限；如需更强权限隔离，应由原站提供受保护的身份校验接口，而非放开匿名用户列表。
 
 ### 本机已配置的开发实例
 
@@ -68,14 +106,14 @@ SQLite 备份前先停止使用同一数据库文件的应用，再执行 npm ru
 
 独占库恢复示例：在 mysql --login-path=eorzea eorzea_archive 会话中执行 SOURCE /absolute/path/archive.sql;。不要将此整库备份导入 FF14WEB 共享库。恢复到空库时可能需要管理员临时授予 DROP 权限。备份包含账号和会话，应妥善保管。MySQL 模式下 npm run db:backup 会明确提示使用 mysqldump，不会生成误导性的 SQLite 备份文件。
 
-共库且前缀为 collector_ 时，本项目的八张表为 collector_schema_migrations、collector_users、collector_catalog_items、collector_catalog_metadata、collector_exchange_offers、collector_profiles、collector_collection_entries、collector_sessions；自定义前缀时相应替换。mysqldump 必须在数据库名后显式列出这八张表，不能使用整库导出或模糊通配。恢复前核对备份只包含这些表，且目标数据库与表前缀一致；不得导入或覆盖 FF14WEB 的 users、会话或其他业务表。
+共库且前缀为 collector_ 时，本项目的十张表为 collector_schema_migrations、collector_users、collector_catalog_items、collector_catalog_metadata、collector_exchange_offers、collector_profiles、collector_collection_entries、collector_sessions、collector_external_accounts、collector_external_sessions；自定义前缀时相应替换。mysqldump 必须在数据库名后显式列出这十张表，不能使用整库导出或模糊通配。恢复前核对备份只包含这些表，且目标数据库与表前缀一致；不得导入或覆盖 FF14WEB 的 users、会话或其他业务表。
 
 ### 验证
 
     npm run check
     npm test
 
-默认运行 SQLite 回归；设置 MYSQL_TEST_URL 为一个预先创建、名称含 test 的专用测试库连接 URL 后，npm test 同时执行真实 MySQL 存储与 HTTP 集成测试；可用 MYSQL_TEST_TABLE_PREFIX 指定完整回归使用的表前缀。MYSQL_SHARED_TEST_URL 单独显式启用同库隔离测试，必须指向另建、名称含 test 的独立空测试库，不要复用生产库、实际 FF14WEB 数据库或 MYSQL_TEST_URL 的测试库。测试会写入测试数据；常规 MySQL 回归会幂等导入图鉴并删除自己创建的测试用户，不会 DROP 或 TRUNCATE 表；共享库测试只在开头确认完全空的专用库内建造测试表，结束后删除本轮自己创建的表，不会删除整个数据库。
+默认运行 SQLite 回归；设置 MYSQL_TEST_URL 为一个预先创建、名称含 test 的专用测试库连接 URL 后，npm test 同时执行真实 MySQL 存储与 HTTP 集成测试；可用 MYSQL_TEST_TABLE_PREFIX 指定完整回归使用的表前缀。MYSQL_SHARED_TEST_URL 单独显式启用同库隔离测试，必须指向另建、名称含 test 的独立空测试库，不要复用生产库、实际 FF14WEB 数据库或 MYSQL_TEST_URL 的测试库。测试会写入测试数据；常规 MySQL 回归会幂等导入图鉴并删除自己创建的测试用户，不会 DROP 或 TRUNCATE 表；共享库测试只在开头确认完全空的专用库内建造测试表，结束后删除本轮自己创建的表，不会删除整个数据库。新增 MYSQL_AUTH_TEST_URL 只用于显式启用统一认证集成测试，同样必须指向专用的空 test 库；与其他测试库分别配置，避免现代 Node 并行测试时互相占用。未设置时仅运行无数据库的配置、登录委托和客户端边界测试。
 
 ## 已实现
 

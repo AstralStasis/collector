@@ -10,6 +10,8 @@ import { createStore } from "./store.mjs";
 import { ApiError, invalid } from "./errors.mjs";
 import { credentials, revisionOf } from "./validation.mjs";
 import { hashPassword, verifyPassword } from "./auth.mjs";
+import { validateAuthDeployment } from "./auth-config.mjs";
+import { createFF14WebAuth } from "./ff14web-auth.mjs";
 const cookieName="eorzea_session";
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml"};
 function json(res,status,body,headers={}) { res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers});res.end(JSON.stringify(body)); }
@@ -58,9 +60,15 @@ function readJson(req, limit=1024*1024) {
   });
 }
 const safeEqual=(a,b)=>typeof a==="string"&&typeof b==="string"&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
-export async function createApplication({root,databasePath=path.join(root,"data/eorzea.sqlite"),databaseConfig,publicOrigin="",secureCookies=false,logger=console,authLimit=20}={}) {
-  const store=await createStore(databaseConfig == null ? {client:"sqlite",filename:databasePath} : databaseConfig);
-  try{await store.seedCatalog(JSON.parse(await readFile(path.join(root,"catalog.json"),"utf8")));}catch(error){await store.close();throw error;}
+export async function createApplication({root,databasePath=path.join(root,"data/eorzea.sqlite"),databaseConfig,authConfig={mode:"local"},publicOrigin="",secureCookies=false,logger=console,authLimit=20}={}) {
+  const selectedDatabase=databaseConfig == null ? {client:"sqlite",filename:databasePath} : databaseConfig;
+  validateAuthDeployment(authConfig,{databaseConfig:selectedDatabase,publicOrigin,secureCookies});
+  const store=await createStore(selectedDatabase);
+  let sharedAuth;
+  try{
+    if(authConfig.mode==="ff14web")sharedAuth=await createFF14WebAuth({store,config:authConfig});
+    await store.seedCatalog(JSON.parse(await readFile(path.join(root,"catalog.json"),"utf8")));
+  }catch(error){await store.close();throw error;}
   // Keep one public full-catalog representation; filtered queries are never retained.
   let catalogResponse;
   const sendCatalog=async(req,res,items)=>{
@@ -84,15 +92,36 @@ export async function createApplication({root,databasePath=path.join(root,"data/
     const record=attempts.get(key) || {count:0,until:now+15*60*1000};record.count++;attempts.set(key,record);
     if(record.count>authLimit)throw new ApiError(429,"rate_limited","尝试次数过多，请稍后重试。");
   };
-  const sessionPayload=async(session)=>({user:await store.publicUser(session.userId),csrfToken:session.csrfToken,...(await store.getArchive(session.userId))});
-  const issue=async(res,id,previous)=>{
-    const session=await store.rotateSession(id,previous);
-    res.setHeader("Set-Cookie",`${cookieName}=${session.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secureCookies?"; Secure":""}`);
+  const sessionPayload=async(session,{sessionExpired=false}={})=>{
+    const user=await store.publicUser(session.userId);
+    if(user&&session.externalUsername)user.username=session.externalUsername;
+    return {user,csrfToken:session.csrfToken,auth:{...(sharedAuth?sharedAuth.publicConfig:{mode:"local"}),...(sessionExpired?{sessionExpired:true}:{})},...(await store.getArchive(session.userId))};
+  };
+  const issue=async(res,id,previous,external)=>{
+    const session=await store.rotateSession(id,previous,30,external);
+    const maxAge=external?Math.max(0,Math.floor((session.expiresAt-Date.now())/1000)):2592000;
+    res.setHeader("Set-Cookie",`${cookieName}=${session.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secureCookies?"; Secure":""}`);
+    return session;
+  };
+  const activeSession=async(session)=>{
+    if(!session)return null;
+    const user=await store.publicUser(session.userId);
+    if(!user)return null;
+    if(session.external){
+      if(!sharedAuth)return null;
+      const identity=await sharedAuth.validate(session);
+      if(!identity)return null;
+      session.externalUsername=identity.username;
+    }else if(user.authProvider||(sharedAuth&&!user.isGuest))return null;
     return session;
   };
   const requireSession=async(req)=>{
-    const session=await store.getSession(cookies(req)[cookieName]);
-    if(!session)throw new ApiError(401,"session_required","会话已过期，请重新连接或登录。");
+    const raw=await store.getSession(cookies(req)[cookieName]);
+    const session=await activeSession(raw);
+    if(!session){
+      if(raw)await store.deleteSession(cookies(req)[cookieName]);
+      throw new ApiError(401,raw?"shared_session_expired":"session_required","会话已过期或原站授权已失效，请重新连接或登录。");
+    }
     return session;
   };
   const protect=(req,session)=>{
@@ -107,9 +136,12 @@ export async function createApplication({root,databasePath=path.join(root,"data/
       catch{throw new ApiError(503,"database_unavailable","数据库暂时不可用。");}
     }
     if(pathname==="/api/session"&&method==="GET"){
-      let session=await store.getSession(cookies(req)[cookieName]);
-      if(!session)session=await issue(res,await store.createGuest());
-      return json(res,200,await sessionPayload(session));
+      const previous=cookies(req)[cookieName];
+      const raw=await store.getSession(previous);
+      let session=await activeSession(raw);
+      const sessionExpired=!!previous&&!session;
+      if(!session)session=await issue(res,await store.createGuest(),previous);
+      return json(res,200,await sessionPayload(session,{sessionExpired}));
     }
     if(pathname==="/api/catalog"&&method==="GET"){
       const q=(url.searchParams.get("q") || "").slice(0,200).toLocaleLowerCase();
@@ -135,20 +167,25 @@ export async function createApplication({root,databasePath=path.join(root,"data/
     if(pathname.startsWith("/api/auth/")&&pathname!=="/api/auth/logout")allowAuth(req);
     const body=await readJson(req);
     if(pathname==="/api/auth/register"){
+      if(sharedAuth)throw new ApiError(403,"registration_external_only","本站使用 FF14WEB 统一账号，请前往原站注册或管理账号。");
       const {username,password}=credentials(body);const encoded=await hashPassword(password);
       await store.register(session.userId,username,encoded);
       return json(res,201,await sessionPayload(await issue(res,session.userId,cookies(req)[cookieName])));
     }
     if(pathname==="/api/auth/login"){
-      const {username,password}=credentials(body),user=await store.findUser(username);
-      if(!(await verifyPassword(password,user ? user.password_hash : undefined)))throw new ApiError(401,"invalid_credentials","账号或密码不正确。");
       if(body.mergeGuest!==undefined&&typeof body.mergeGuest!=="boolean")invalid("mergeGuest 必须是布尔值。");
+      let user,external;
+      if(sharedAuth){const authenticated=await sharedAuth.authenticate(body);user=authenticated.user;external=authenticated.external;}
+      else{
+        const {username,password}=credentials(body);user=await store.findUser(username);
+        if(!(await verifyPassword(password,user ? user.password_hash : undefined)))throw new ApiError(401,"invalid_credentials","账号或密码不正确。");
+      }
       const mergeUser=body.mergeGuest&&session.userId!==user.id ? await store.publicUser(session.userId) : null;
       if(mergeUser && mergeUser.isGuest){
         const guest=(await store.getArchive(session.userId)).archive;
         if(!guest.profile.demo){const remote=await store.getArchive(user.id);const a=remote.archive;a.owned=[...new Set([...a.owned,...guest.owned])];a.wishlist=[...new Set([...a.wishlist,...guest.wishlist])].filter(x=>!a.owned.includes(x));a.plan=[...new Set([...a.plan,...guest.plan])];await store.saveArchive(user.id,a,remote.revision);}
       }
-      return json(res,200,await sessionPayload(await issue(res,user.id,cookies(req)[cookieName])));
+      return json(res,200,await sessionPayload(await issue(res,user.id,cookies(req)[cookieName],external)));
     }
     if(pathname==="/api/auth/logout")return json(res,200,await sessionPayload(await issue(res,await store.createGuest(),cookies(req)[cookieName])));
     const revision=revisionOf(body.revision);

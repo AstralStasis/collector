@@ -9,7 +9,7 @@ import { rm } from "./support/files.mjs";
 
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 const sharedUrl = process.env.MYSQL_SHARED_TEST_URL;
-const collectorTables = ["schema_migrations", "users", "catalog_items", "catalog_metadata", "exchange_offers", "profiles", "collection_entries", "sessions"];
+const collectorTables = ["schema_migrations", "users", "catalog_items", "catalog_metadata", "exchange_offers", "profiles", "collection_entries", "sessions", "external_accounts", "external_sessions"];
 const fixtureTables = ["users", "auth_sessions", "site_settings", "data_migrations"];
 const copy = value => JSON.parse(JSON.stringify(value));
 const sorted = values => [...values].sort();
@@ -206,7 +206,7 @@ test("MySQL same-schema FF14WEB coexistence and shared-site isolation", { skip: 
       const [rows] = await admin.query("SELECT version, applied_at FROM " + identifier(prefix + "schema_migrations") + " ORDER BY version");
       return copy(rows);
     };
-    await step(t, "parallel prefixed initialization and repeated migrations keep all eight tables in each namespace", async () => {
+    await step(t, "parallel prefixed initialization and repeated migrations keep all ten tables in each namespace", async () => {
       const initialized = await Promise.allSettled([openStore(configA), openStore(configA), openStore(configB)]);
       const failures = initialized.filter(result => result.status === "rejected");
       if (failures.length) throw failures[0].reason;

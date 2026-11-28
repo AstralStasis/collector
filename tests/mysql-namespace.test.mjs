@@ -5,13 +5,13 @@ import { MySQLArchiveStore } from "../server/mysql-store.mjs";
 import { COLLECTOR_TABLES, validateTablePrefix, collectorTableIdentifiers, renderCollectorMigration, preflightCollectorSchema } from "../server/mysql-schema.mjs";
 
 const database = "collector_test";
-const template = readFileSync(new URL("../database/mysql/001_initial.sql", import.meta.url), "utf8");
+const template = ["001_initial.sql", "002_external_auth.sql"].map(name => readFileSync(new URL("../database/mysql/" + name, import.meta.url), "utf8")).join("\n");
 const storeSource = readFileSync(new URL("../server/mysql-store.mjs", import.meta.url), "utf8");
 
 // Build independent metadata from the migration template, rather than importing
 // the preflight's expected schema. No MySQL socket is opened by these tests.
 function fixture(prefix = "collector_") {
-  const result = { tables: [], columns: [], indexes: [], foreign: [], checks: [], triggers: [], incoming: [], versions: [1] };
+  const result = { tables: [], columns: [], indexes: [], foreign: [], checks: [], triggers: [], incoming: [], versions: [1, 2] };
   function addTable(name, body, collation) {
     const table_name = prefix + name;
     result.tables.push({ table_name, table_type: "BASE TABLE", engine: "InnoDB", table_collation: collation });
@@ -49,7 +49,7 @@ function fixture(prefix = "collector_") {
   const matcher = /CREATE TABLE IF NOT EXISTS \$\{TABLE_(\w+)\} \(\n([\s\S]+?)\n\) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;/g;
   let match;
   while ((match = matcher.exec(template))) addTable(match[1].toLowerCase(), match[2], "utf8mb4_bin");
-  assert.equal(result.tables.length, 8);
+  assert.equal(result.tables.length, 10);
   return result;
 }
 
@@ -98,7 +98,7 @@ function mockStore(metadata, prefix = "collector_", version) {
 const writes = calls => calls.filter(call => /^(?:CREATE|ALTER|INSERT|UPDATE|DELETE)\b/.test(call.sql));
 
 test("MySQL namespace prefix is a strict whole string and table access is allowlisted", async () => {
-  assert.deepEqual(COLLECTOR_TABLES, ["schema_migrations", "users", "catalog_items", "catalog_metadata", "exchange_offers", "profiles", "collection_entries", "sessions"]);
+  assert.deepEqual(COLLECTOR_TABLES, ["schema_migrations", "users", "catalog_items", "catalog_metadata", "exchange_offers", "profiles", "collection_entries", "sessions", "external_accounts", "external_sessions"]);
   for (const value of ["", "collector_", "a", "a".repeat(32)]) assert.equal(validateTablePrefix(value), value);
   for (const value of [undefined, null, 1, {}, "Collector_", "1collector_", "a-", "a`", "a.", "a ", "a\n", "a\r\n", "a".repeat(33), "a;DROP TABLE users"]) assert.throws(() => validateTablePrefix(value), /DB_TABLE_PREFIX/);
   const store = new MySQLArchiveStore({ database }, { tablePrefix: "collector_" });
@@ -119,13 +119,13 @@ test("MySQL namespace prefix is a strict whole string and table access is allowl
 test("MySQL migration placeholders render only allowlisted names and single statements", () => {
   const store = mockStore(fixture());
   const statements = renderCollectorMigration(template, base => store.table(base));
-  assert.equal(statements.length, 7);
+  assert.equal(statements.length, 9);
   for (const statement of statements) { assert.ok(!/\$\{|;/.test(statement)); assert.match(statement, /^CREATE TABLE IF NOT EXISTS `collector_/); }
   assert.ok(statements.some(statement => statement.includes("REFERENCES `collector_users`(id)")));
   assert.ok(statements.some(statement => statement.includes("REFERENCES `collector_catalog_items`(item_key)")));
   assert.throws(() => renderCollectorMigration("CREATE TABLE ${TABLE_AUTH_SESSIONS} (id INT);", base => store.table(base)), /Unknown Collector/);
   assert.throws(() => renderCollectorMigration("CREATE TABLE ${TABLE_users} (id INT);", base => store.table(base)), /placeholder/);
-  assert.ok(!/\b(?:FROM|INTO|UPDATE|JOIN|REFERENCES|TABLE IF NOT EXISTS) (?:schema_migrations|users|catalog_items|catalog_metadata|exchange_offers|profiles|collection_entries|sessions)\b/.test(storeSource));
+  assert.ok(!/\b(?:FROM|INTO|UPDATE|JOIN|REFERENCES|TABLE IF NOT EXISTS) (?:schema_migrations|users|catalog_items|catalog_metadata|exchange_offers|profiles|collection_entries|sessions|external_accounts|external_sessions)\b/.test(storeSource));
 });
 
 test("MySQL initialization checks version then every existing target before any DDL", async () => {
@@ -152,17 +152,17 @@ test("MySQL preflight allows empty namespaces and interrupted canonical partial 
   for (const key of ["tables", "columns", "indexes", "foreign", "checks"]) empty[key] = [];
   const store = mockStore(empty);
   await store.initialize();
-  assert.equal(writes(store.pool.calls).filter(call => /^CREATE/.test(call.sql)).length, 8);
-  assert.equal(writes(store.pool.calls).filter(call => /^INSERT/.test(call.sql)).length, 1);
+  assert.equal(writes(store.pool.calls).filter(call => /^CREATE/.test(call.sql)).length, 10);
+  assert.equal(writes(store.pool.calls).filter(call => /^INSERT/.test(call.sql)).length, 2);
   const partial = fixture();
   for (const key of ["tables", "columns", "indexes", "foreign", "checks"]) partial[key] = partial[key].filter(row => row.table_name === "collector_users");
   const partialStore = mockStore(partial);
   await partialStore.initialize();
-  assert.equal(writes(partialStore.pool.calls).filter(call => /^CREATE/.test(call.sql)).length, 8);
+  assert.equal(writes(partialStore.pool.calls).filter(call => /^CREATE/.test(call.sql)).length, 10);
   const interrupted = fixture(); interrupted.tables = interrupted.tables.filter(table => table.table_name !== "collector_sessions");
   const repaired = mockStore(interrupted);
   await repaired.initialize();
-  assert.equal(writes(repaired.pool.calls).filter(call => /^CREATE/.test(call.sql)).length, 8);
+  assert.equal(writes(repaired.pool.calls).filter(call => /^CREATE/.test(call.sql)).length, 10);
   assert.equal(writes(repaired.pool.calls).filter(call => /^INSERT/.test(call.sql)).length, 0);
 });
 
@@ -176,7 +176,7 @@ test("MySQL refuses FF14WEB users before creating any Collector table while pref
   assert.ok(unsafe.pool.calls.some(call => /RELEASE_LOCK/.test(call.sql)));
   const safe = mockStore(ff);
   await safe.initialize();
-  assert.equal(writes(safe.pool.calls).filter(call => /^CREATE/.test(call.sql)).length, 8);
+  assert.equal(writes(safe.pool.calls).filter(call => /^CREATE/.test(call.sql)).length, 10);
 });
 
 test("MySQL rejects incompatible schemas, triggers and cross-namespace foreign keys with zero writes", async () => {
@@ -202,7 +202,7 @@ test("MySQL rejects incompatible schemas, triggers and cross-namespace foreign k
     data => { data.triggers.push({ table_name: "collector_sessions", trigger_name: "touch_ff_users" }); },
     data => { data.incoming.push({ table_schema: database, table_name: "auth_sessions", referenced_table_name: "collector_users" }); },
     data => { data.incoming.push({ table_schema: "other_database", table_name: "collector_sessions", referenced_table_name: "collector_users" }); },
-    data => { data.versions = [1, 2]; },
+    data => { data.versions = [1, 2, 3]; },
   ];
   for (const mutate of cases) {
     const data = fixture(); mutate(data);
@@ -239,13 +239,13 @@ test("MySQL accepts 8.0.24 CHECK negation rewrites without accepting changed log
 
 test("MySQL preflight metadata is parameterized and locks differ by database and prefix", async () => {
   const connection = mockConnection(fixture());
-  const state = await preflightCollectorSchema(connection, { database, tablePrefix: "collector_", versions: [1] });
+  const state = await preflightCollectorSchema(connection, { database, tablePrefix: "collector_" });
   assert.equal(state.missing.length, 0);
   assert.ok(state.appliedVersions.has(1));
   for (const call of connection.calls.filter(call => /information_schema/.test(call.sql))) {
     assert.ok(!call.sql.includes(database) && !call.sql.includes("collector_users"));
     assert.equal(call.values[0], database);
-    assert.equal(call.values.length, 9);
+    assert.equal(call.values.length, 11);
   }
   const locks = [];
   for (const pair of [[database, ""], [database, "collector_"], ["other_database", "collector_"]]) {
@@ -255,4 +255,49 @@ test("MySQL preflight metadata is parameterized and locks differ by database and
     assert.ok(lock.length <= 64); locks.push(lock);
   }
   assert.equal(new Set(locks).size, 3);
+});
+
+test("MySQL upgrades canonical version-1 namespaces and recovers external migration under one named lock", async () => {
+  for (const prefix of ["", "collector_"]) {
+    for (const existingExternal of [[], ["external_accounts"], ["external_accounts", "external_sessions"]]) {
+      const data = fixture(prefix); data.versions = [1];
+      const retained = new Set(COLLECTOR_TABLES.filter(base => !/^external_/.test(base) || existingExternal.includes(base)).map(base => prefix + base));
+      for (const key of ["tables", "columns", "indexes", "foreign", "checks"]) data[key] = data[key].filter(row => retained.has(row.table_name));
+      const store = mockStore(data, prefix);
+      await store.initialize();
+      const calls = store.pool.calls, mutations = writes(calls);
+      assert.deepEqual(mutations.filter(call => /^INSERT/.test(call.sql)).map(call => call.values[0]), [2]);
+      assert.ok(mutations.some(call => call.sql.includes("CREATE TABLE IF NOT EXISTS `" + prefix + "external_accounts`")));
+      assert.ok(mutations.some(call => call.sql.includes("CREATE TABLE IF NOT EXISTS `" + prefix + "external_sessions`")));
+      const lockAt = calls.findIndex(call => /GET_LOCK/.test(call.sql)), releaseAt = calls.findIndex(call => /RELEASE_LOCK/.test(call.sql));
+      const finalReadAt = calls.findIndex(call => /^SELECT version FROM/.test(call.sql));
+      const firstWriteAt = calls.findIndex(call => /^(CREATE|INSERT)/.test(call.sql));
+      assert.ok(lockAt < finalReadAt && finalReadAt < firstWriteAt && firstWriteAt < releaseAt);
+      assert.equal(calls.filter(call => /GET_LOCK/.test(call.sql)).length, 1);
+      assert.equal(calls.filter(call => /RELEASE_LOCK/.test(call.sql)).length, 1);
+      assert.equal(calls[lockAt].values[0], calls[releaseAt].values[0]);
+    }
+  }
+});
+
+test("MySQL external table collisions are rejected before all DDL and stay in Collector namespace", async () => {
+  const cases = [
+    data => { data.columns.find(row => row.table_name === "collector_external_accounts" && row.column_name === "subject").collation_name = "utf8mb4_0900_ai_ci"; },
+    data => { data.columns.find(row => row.table_name === "collector_external_accounts" && row.column_name === "username").column_type = "varchar(32)"; },
+    data => { data.indexes = data.indexes.filter(row => row.table_name !== "collector_external_accounts" || row.column_name !== "user_id"); },
+    data => { data.indexes.find(row => row.table_name === "collector_external_accounts" && row.index_name === "PRIMARY" && row.column_name === "subject").column_name = "user_id"; },
+    data => { data.foreign.find(row => row.table_name === "collector_external_accounts").referenced_table_name = "users"; },
+    data => { data.foreign.find(row => row.table_name === "collector_external_sessions").referenced_table_name = "auth_sessions"; },
+    data => { data.foreign.find(row => row.table_name === "collector_external_sessions").delete_rule = "RESTRICT"; },
+    data => { data.columns.push({ table_name: "collector_external_sessions", column_name: "access_token" }); },
+    data => { data.triggers.push({ table_name: "collector_external_accounts", trigger_name: "touch_ff_users" }); },
+    data => { data.incoming.push({ table_schema: database, table_name: "auth_sessions", referenced_table_name: "collector_external_sessions" }); },
+  ];
+  for (const mutate of cases) {
+    const data = fixture(); data.versions = [1]; mutate(data);
+    const store = mockStore(data);
+    await assert.rejects(() => store.initialize(), /Collector MySQL schema conflict/);
+    assert.equal(writes(store.pool.calls).length, 0, String(mutate));
+    assert.ok(store.pool.calls.some(call => /RELEASE_LOCK/.test(call.sql)));
+  }
 });

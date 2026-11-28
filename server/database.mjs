@@ -6,6 +6,19 @@ import path from "path";
 import { ApiError } from "./errors.mjs";
 import { defaults, validateArchive } from "./validation.mjs";
 const hash=(s) => createHash("sha256").update(s).digest("hex");
+
+const externalError = () => new ApiError(400, "validation_error", "外部账号或会话信息无效。");
+const externalText = (value, max) => typeof value === "string" && value.trim().length > 0 && [...value].length <= max && !/[\uD800-\uDFFF]/u.test(value);
+const externalHash = value => typeof value === "string" && value.length === 64 && /^[a-fA-F0-9]{64}$/.test(value);
+function externalIdentity(input, withUsername) {
+  if (!input || typeof input !== "object" || Array.isArray(input) || !externalHash(input.providerHash) || !externalText(input.subject, 64) || (withUsername && !externalText(input.username, 100))) throw externalError();
+  return { providerHash: input.providerHash, subject: input.subject, ...(withUsername ? { username: input.username } : {}) };
+}
+function externalBinding(input) {
+  const identity = externalIdentity(input, false);
+  if (!externalHash(input.upstreamTokenHash) || !Number.isSafeInteger(input.upstreamExpiresAt)) throw externalError();
+  return { ...identity, upstreamTokenHash: input.upstreamTokenHash, upstreamExpiresAt: input.upstreamExpiresAt };
+}
 export class ArchiveStore {
   constructor(filename, {clock=Date.now,database}={}) {
     if(filename !== ":memory:") mkdirSync(path.dirname(filename),{recursive:true,mode:0o700});
@@ -57,9 +70,25 @@ export class ArchiveStore {
       this.db.prepare("INSERT INTO profiles VALUES(?,?,?,?,?,?,0,?)").run(id,a.profile.name,a.profile.server,0,JSON.stringify(a.preferences),"[]",now);
     });return id;
   }
+  ensureExternalUser(input) {
+    const identity=externalIdentity(input,true);
+    return this.transaction(()=>{
+      let row=this.db.prepare("SELECT user_id FROM external_accounts WHERE provider_hash=? AND subject=?").get(identity.providerHash,identity.subject);
+      if(row) this.db.prepare("UPDATE external_accounts SET username=? WHERE provider_hash=? AND subject=?").run(identity.username,identity.providerHash,identity.subject);
+      else {
+        const id=randomUUID(), a=defaults(), now=this.clock();
+        this.db.prepare("INSERT INTO users VALUES(?,NULL,NULL,?)").run(id,now);
+        this.db.prepare("INSERT INTO profiles VALUES(?,?,?,?,?,?,0,?)").run(id,a.profile.name,a.profile.server,0,JSON.stringify(a.preferences),"[]",now);
+        this.db.prepare("INSERT INTO external_accounts(provider_hash,subject,user_id,username,created_at) VALUES(?,?,?,?,?)").run(identity.providerHash,identity.subject,id,identity.username,now);
+        row={user_id:id};
+      }
+      return {id:row.user_id,username:identity.username,isGuest:false,authProvider:"ff14web"};
+    });
+  }
   publicUser(id) {
-    const row=this.db.prepare("SELECT id,username FROM users WHERE id=?").get(id);
-    return row ? {...row,isGuest:row.username === null} : null;
+    const row=this.db.prepare("SELECT u.id,u.username,e.user_id AS external_user_id,e.username AS external_username FROM users u LEFT JOIN external_accounts e ON e.user_id=u.id WHERE u.id=?").get(id);
+    if(!row) return null;
+    return row.external_user_id !== null ? {id:row.id,username:row.external_username,isGuest:false,authProvider:"ff14web"} : {id:row.id,username:row.username,isGuest:row.username === null};
   }
   findUser(username) { return this.db.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE").get(username); }
   register(id, username, passwordHash) {
@@ -71,19 +100,28 @@ export class ArchiveStore {
     });
   }
   createSession(id, days=30) { return this.rotateSession(id,undefined,days); }
-  rotateSession(id, previous, days=30) {
-    const token=randomToken(32), csrfToken=randomToken(24), now=this.clock();
-    this.transaction(()=>{
+  rotateSession(id, previous, days=30, external) {
+    const binding=external === undefined ? undefined : externalBinding(external);
+    const token=randomToken(32), csrfToken=randomToken(24);
+    const expiresAt=this.transaction(()=>{
+      const now=this.clock(), account=this.db.prepare("SELECT provider_hash,subject FROM external_accounts WHERE user_id=?").get(id);
+      if(account ? (!binding || account.provider_hash !== binding.providerHash || account.subject !== binding.subject || binding.upstreamExpiresAt<=now) : binding) throw externalError();
+      const expiry=binding ? Math.min(now+days*86400000,binding.upstreamExpiresAt) : now+days*86400000;
+      this.db.prepare("INSERT INTO sessions VALUES(?,?,?,?,?)").run(hash(token),id,csrfToken,expiry,now);
+      if(binding) this.db.prepare("INSERT INTO external_sessions(token_hash,provider_hash,subject,upstream_token_hash,upstream_expires_at) VALUES(?,?,?,?,?)").run(hash(token),binding.providerHash,binding.subject,binding.upstreamTokenHash,binding.upstreamExpiresAt);
       this.db.prepare("DELETE FROM sessions WHERE expires_at<=?").run(now);
-      this.db.prepare("INSERT INTO sessions VALUES(?,?,?,?,?)").run(hash(token),id,csrfToken,now+days*86400000,now);
       if(previous)this.deleteSession(previous);
+      return expiry;
     });
-    return {token,csrfToken,userId:id,expiresAt:now+days*86400000};
+    return {token,csrfToken,userId:id,expiresAt};
   }
   getSession(token) {
     if(typeof token !== "string" || token.length > 100) return null;
-    const row=this.db.prepare("SELECT * FROM sessions WHERE token_hash=? AND expires_at>?").get(hash(token),this.clock());
-    return row ? {userId:row.user_id,csrfToken:row.csrf_token,expiresAt:row.expires_at} : null;
+    const row=this.db.prepare("SELECT s.user_id,s.csrf_token,s.expires_at,e.token_hash AS external_token_hash,e.provider_hash,e.subject,e.upstream_token_hash,e.upstream_expires_at FROM sessions s LEFT JOIN external_sessions e ON e.token_hash=s.token_hash WHERE s.token_hash=? AND s.expires_at>?").get(hash(token),this.clock());
+    if(!row) return null;
+    const session={userId:row.user_id,csrfToken:row.csrf_token,expiresAt:row.expires_at};
+    if(row.external_token_hash !== null) session.external={providerHash:row.provider_hash,subject:row.subject,upstreamTokenHash:row.upstream_token_hash,upstreamExpiresAt:row.upstream_expires_at};
+    return session;
   }
   deleteSession(token) { if(token) this.db.prepare("DELETE FROM sessions WHERE token_hash=?").run(hash(token)); }
   getArchive(id) {
@@ -106,6 +144,6 @@ export class ArchiveStore {
     });
   }
   backup(filename) { return this.db.backup(filename); }
-  health() { this.db.prepare("SELECT 1").get(); return {database:this.kind,schemaVersion:1}; }
+  health() { this.db.prepare("SELECT 1").get(); return {database:this.kind,schemaVersion:2}; }
   close() { this.db.close(); }
 }

@@ -11,6 +11,19 @@ const hash = value => createHash("sha256").update(value).digest("hex");
 const decode = value => typeof value === "string" ? JSON.parse(value) : value;
 const first = async (connection, sql, values = []) => (await connection.execute(sql, values))[0][0];
 
+const externalError = () => new ApiError(400, "validation_error", "外部账号或会话信息无效。");
+const externalText = (value, max) => typeof value === "string" && value.trim().length > 0 && [...value].length <= max && !/[\uD800-\uDFFF]/u.test(value);
+const externalHash = value => typeof value === "string" && value.length === 64 && /^[a-fA-F0-9]{64}$/.test(value);
+function externalIdentity(input, withUsername) {
+  if (!input || typeof input !== "object" || Array.isArray(input) || !externalHash(input.providerHash) || !externalText(input.subject, 64) || (withUsername && !externalText(input.username, 100))) throw externalError();
+  return { providerHash: input.providerHash, subject: input.subject, ...(withUsername ? { username: input.username } : {}) };
+}
+function externalBinding(input) {
+  const identity = externalIdentity(input, false);
+  if (!externalHash(input.upstreamTokenHash) || !Number.isSafeInteger(input.upstreamExpiresAt)) throw externalError();
+  return { ...identity, upstreamTokenHash: input.upstreamTokenHash, upstreamExpiresAt: input.upstreamExpiresAt };
+}
+
 export class MySQLArchiveStore {
   constructor(connection, { tablePrefix = "", clock = Date.now } = {}) {
     this.kind = "mysql";
@@ -143,9 +156,39 @@ export class MySQLArchiveStore {
     return id;
   }
 
+  async ensureExternalUser(input) {
+    const identity = externalIdentity(input, true);
+    const lookup = connection => first(connection, "SELECT user_id FROM " + this.table("external_accounts") + " WHERE provider_hash=? AND subject=? FOR UPDATE", [identity.providerHash, identity.subject]);
+    const rename = async (connection, row) => {
+      await connection.execute("UPDATE " + this.table("external_accounts") + " SET username=? WHERE provider_hash=? AND subject=?", [identity.username, identity.providerHash, identity.subject]);
+      return { id: row.user_id, username: identity.username, isGuest: false, authProvider: "ff14web" };
+    };
+    try {
+      return await this.transaction(async connection => {
+        const row = await lookup(connection);
+        if (row) return rename(connection, row);
+        const id = randomUUID(), archive = defaults(), now = this.clock();
+        await connection.execute("INSERT INTO " + this.table("users") + " (id, username, password_hash, created_at) VALUES (?, NULL, NULL, ?)", [id, now]);
+        await connection.execute("INSERT INTO " + this.table("profiles") + " (user_id, display_name, server_name, is_demo, preferences, activity, revision, updated_at) VALUES (?, ?, ?, 0, ?, '[]', 0, ?)", [id, archive.profile.name, archive.profile.server, JSON.stringify(archive.preferences), now]);
+        await connection.execute("INSERT INTO " + this.table("external_accounts") + " (provider_hash, subject, user_id, username, created_at) VALUES (?, ?, ?, ?, ?)", [identity.providerHash, identity.subject, id, identity.username, now]);
+        return { id, username: identity.username, isGuest: false, authProvider: "ff14web" };
+      }, { isolation: "READ COMMITTED" });
+    } catch (error) {
+      if (error.code !== "ER_DUP_ENTRY") throw error;
+      // The unique external identity arbitrates first-login races. The losing
+      // transaction has rolled back its user/profile before reading the winner.
+      return this.transaction(async connection => {
+        const row = await lookup(connection);
+        if (!row) throw error;
+        return rename(connection, row);
+      }, { isolation: "READ COMMITTED" });
+    }
+  }
+
   async publicUser(id) {
-    const row = await first(this.pool, "SELECT id, username FROM " + this.table("users") + " WHERE id=?", [id]);
-    return row ? { ...row, isGuest: row.username === null } : null;
+    const row = await first(this.pool, "SELECT u.id, u.username, e.user_id AS external_user_id, e.username AS external_username FROM " + this.table("users") + " u LEFT JOIN " + this.table("external_accounts") + " e ON e.user_id=u.id WHERE u.id=?", [id]);
+    if (!row) return null;
+    return row.external_user_id !== null ? { id: row.id, username: row.external_username, isGuest: false, authProvider: "ff14web" } : { id: row.id, username: row.username, isGuest: row.username === null };
   }
 
   async findUser(username) { return first(this.pool, "SELECT * FROM " + this.table("users") + " WHERE username=?", [username]); }
@@ -154,7 +197,8 @@ export class MySQLArchiveStore {
     try {
       await this.transaction(async connection => {
         const row = await first(connection, "SELECT username FROM " + this.table("users") + " WHERE id=? FOR UPDATE", [id]);
-        if (!row || row.username !== null) throw new ApiError(409, "already_registered", "当前会话已经登录。");
+        const external = row && await first(connection, "SELECT user_id FROM " + this.table("external_accounts") + " WHERE user_id=?", [id]);
+        if (!row || row.username !== null || external) throw new ApiError(409, "already_registered", "当前会话已经登录。");
         await connection.execute("UPDATE " + this.table("users") + " SET username=?, password_hash=? WHERE id=?", [username, passwordHash, id]);
       });
     } catch (error) {
@@ -165,20 +209,30 @@ export class MySQLArchiveStore {
 
   async createSession(id, days = 30) { return this.rotateSession(id, undefined, days); }
 
-  async rotateSession(id, previous, days = 30) {
-    const token = randomToken(32), csrfToken = randomToken(24), now = this.clock(), expiresAt = now + days * 86400000;
-    await this.transaction(async connection => {
+  async rotateSession(id, previous, days = 30, external) {
+    const binding = external === undefined ? undefined : externalBinding(external);
+    const token = randomToken(32), csrfToken = randomToken(24);
+    const expiresAt = await this.transaction(async connection => {
+      const now = this.clock();
+      const account = await first(connection, "SELECT provider_hash, subject FROM " + this.table("external_accounts") + " WHERE user_id=?", [id]);
+      if (account ? (!binding || account.provider_hash !== binding.providerHash || account.subject !== binding.subject || binding.upstreamExpiresAt <= now) : binding) throw externalError();
+      const expiry = binding ? Math.min(now + days * 86400000, binding.upstreamExpiresAt) : now + days * 86400000;
+      await connection.execute("INSERT INTO " + this.table("sessions") + " (token_hash, user_id, csrf_token, expires_at, created_at) VALUES (?, ?, ?, ?, ?)", [hash(token), id, csrfToken, expiry, now]);
+      if (binding) await connection.execute("INSERT INTO " + this.table("external_sessions") + " (token_hash, provider_hash, subject, upstream_token_hash, upstream_expires_at) VALUES (?, ?, ?, ?, ?)", [hash(token), binding.providerHash, binding.subject, binding.upstreamTokenHash, binding.upstreamExpiresAt]);
       await connection.execute("DELETE FROM " + this.table("sessions") + " WHERE expires_at<=?", [now]);
-      await connection.execute("INSERT INTO " + this.table("sessions") + " (token_hash, user_id, csrf_token, expires_at, created_at) VALUES (?, ?, ?, ?, ?)", [hash(token), id, csrfToken, expiresAt, now]);
       if (previous) await connection.execute("DELETE FROM " + this.table("sessions") + " WHERE token_hash=?", [hash(previous)]);
+      return expiry;
     }, { isolation: "READ COMMITTED" });
     return { token, csrfToken, userId: id, expiresAt };
   }
 
   async getSession(token) {
     if (typeof token !== "string" || token.length > 100) return null;
-    const row = await first(this.pool, "SELECT user_id, csrf_token, expires_at FROM " + this.table("sessions") + " WHERE token_hash=? AND expires_at>?", [hash(token), this.clock()]);
-    return row ? { userId: row.user_id, csrfToken: row.csrf_token, expiresAt: Number(row.expires_at) } : null;
+    const row = await first(this.pool, "SELECT s.user_id, s.csrf_token, s.expires_at, e.token_hash AS external_token_hash, e.provider_hash, e.subject, e.upstream_token_hash, e.upstream_expires_at FROM " + this.table("sessions") + " s LEFT JOIN " + this.table("external_sessions") + " e ON e.token_hash=s.token_hash WHERE s.token_hash=? AND s.expires_at>?", [hash(token), this.clock()]);
+    if (!row) return null;
+    const session = { userId: row.user_id, csrfToken: row.csrf_token, expiresAt: Number(row.expires_at) };
+    if (row.external_token_hash !== null) session.external = { providerHash: row.provider_hash, subject: row.subject, upstreamTokenHash: row.upstream_token_hash, upstreamExpiresAt: Number(row.upstream_expires_at) };
+    return session;
   }
 
   async deleteSession(token) { if (token) await this.pool.execute("DELETE FROM " + this.table("sessions") + " WHERE token_hash=?", [hash(token)]); }
@@ -218,7 +272,7 @@ export class MySQLArchiveStore {
     }, { isolation: "READ COMMITTED" });
   }
 
-  async health() { await this.pool.query("SELECT 1"); return { database: this.kind, schemaVersion: 1 }; }
+  async health() { await this.pool.query("SELECT 1"); return { database: this.kind, schemaVersion: 2 }; }
   async backup() { throw new Error("Use mysqldump --single-transaction for MySQL backups; see README.md."); }
   async close() { await this.pool.end(); }
 }

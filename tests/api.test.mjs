@@ -73,7 +73,7 @@ for (const kind of ["sqlite", "mysql"]) {
 
     await t.test("health, catalog and missing-session errors", async () => {
       const health = await browser.request("/api/health");
-      assert.deepEqual(expectStatus(health, 200), { ok: true, database: kind, schemaVersion: 1 });
+      assert.deepEqual(expectStatus(health, 200), { ok: true, database: kind, schemaVersion: 2 });
       assert.equal(health.headers.get("cache-control"), "no-store");
       assert.ok(health.headers.get("x-request-id"));
       const catalog = expectStatus(await browser.request("/api/catalog"), 200);

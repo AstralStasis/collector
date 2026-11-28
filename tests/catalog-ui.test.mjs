@@ -7,7 +7,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { strict as assert } from "assert";
 import test from "./support/test.mjs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 
 const appPath = fileURLToPath(new URL("../app.js", import.meta.url));
 const original = fs.readFileSync(appPath, "utf8");
@@ -20,10 +20,15 @@ const node = {
   classList: { remove() {}, add() {} },
   removeAttribute() {}, querySelectorAll() { return []; },
 };
-const listeners = {}, timers = new Map();
+const listeners = {}, timers = new Map(), storageWrites = [];
 let timerId = 0;
 const context = vm.createContext({
-  console,
+  console, URL,
+  FormData: class {
+    constructor(form) { this.values = form.values; }
+    get(name) { return this.has(name) ? this.values[name] : null; }
+    has(name) { return Object.prototype.hasOwnProperty.call(this.values, name); }
+  },
   ArchiveApi: class {},
   ArchiveSynchronizer: class { constructor() { this.state = { message: "" }; } },
   window: { addEventListener() {} },
@@ -32,7 +37,7 @@ const context = vm.createContext({
     querySelectorAll() { return []; },
     addEventListener(name, handler) { (listeners[name] || (listeners[name] = [])).push(handler); },
   },
-  localStorage: { setItem() {} },
+  localStorage: { setItem(key, value) { storageWrites.push([key, value]); } },
   fetch() { throw new Error("Network is disabled in collect-ui-check"); },
   setTimeout(fn, delay) { timers.set(++timerId, { fn, delay }); return timerId; },
   clearTimeout(id) { timers.delete(id); },
@@ -47,6 +52,142 @@ context.items = Array.from({ length: 3414 }, (_, index) => ({
   image: "assets/test.webp", description: "背景", sourceOriginal: [],
 }));
 run('catalog=items;rebuildCatalogIndexes();data={...demo(),owned:[...catalog.map(x=>x.key),"unknown-1"],wishlist:[],plan:[]};refreshArchiveIndexes();view="explore";category="all";');
+
+
+check("shared account panel renders upstream limits, optional 2FA and safe management link", () => {
+  const sync = run("archiveSync"), previous = sync.state;
+  try {
+    sync.state = { message:"访客档案已保存到数据库", error:"", user:{isGuest:true}, authentication:{mode:"ff14web",name:"FF14WEB 统一账号",origin:"https://accounts.example.test"} };
+    const html = run("accountPanelHtml()");
+    assert.match(html, /<h3>FF14WEB 统一账号<\/h3>/);
+    assert.match(html, /name="username"[^>]*minlength="1" maxlength="100"/);
+    assert.match(html, /name="password"[^>]*minlength="1" maxlength="256"/);
+    const code = html.match(/<input[^>]*name="twoFactorCode"[^>]*>/)[0];
+    assert.match(code, /inputmode="numeric"/); assert.match(code, /autocomplete="one-time-code"/);
+    assert.match(code, /pattern="\[0-9\]\{6\}"/); assert(!/\brequired\b/.test(code));
+    assert.equal((html.match(/type="submit"/g) || []).length, 1);
+    assert.match(html, /使用 FF14WEB 账号登录/);
+    assert(!html.includes('value="register"')); assert(!html.includes("注册并保留当前档案"));
+    assert.match(html, /href="https:\/\/accounts\.example\.test" target="_blank" rel="noopener noreferrer"/);
+    assert.match(html, /前往 FF14WEB 注册／管理账号/);
+    assert.match(html, /不是 FF14 游戏账号/); assert.match(html, /二次验证/);
+    assert.match(html, /不代表跨站免登录/); assert.match(html, /同名旧收藏站账号不会自动合并/);
+    assert(!/token|令牌/i.test(html));
+    assert.match(html, /访客也可保存收藏档案/);
+  } finally { sync.state = previous; }
+});
+
+check("shared management link rejects unsafe or non-origin URLs", () => {
+  const sync = run("archiveSync"), previous = sync.state;
+  try {
+    sync.state = { message:"", error:"", user:{isGuest:true}, authentication:{mode:"ff14web"} };
+    for (const origin of ["javascript:alert(1)","data:text/html,hello","//accounts.example.test","ftp://accounts.example.test","https://user:secret@accounts.example.test","https://accounts.example.test/login","https://accounts.example.test?next=evil","https://accounts.example.test/#x","https://accounts.example.test\" onclick=\"alert(1)","https://accounts.example.test\\evil"," https://accounts.example.test","https://accounts.example.test\n",null,{}]) {
+      sync.state.authentication.origin = origin;
+      const html = run("accountPanelHtml()");
+      assert(!html.includes("<a "), "unsafe origin must not produce a link: " + String(origin));
+    }
+    sync.state.authentication.origin = "http://localhost:4173/";
+    assert.match(run("accountPanelHtml()"), /href="http:\/\/localhost:4173"/);
+  } finally { sync.state = previous; }
+});
+
+check("authenticated usernames are escaped in shared and local panels", () => {
+  const sync = run("archiveSync"), previous = sync.state;
+  try {
+    for (const mode of ["ff14web", "local"]) {
+      sync.state = { message:"<b>status</b>",error:"<img src=x>",user:{isGuest:false,username:'<img src=x onerror="bad()">&\''},authentication:{mode} };
+      const html = run("accountPanelHtml()");
+      assert.match(html, /&lt;img src=x onerror=&quot;bad\(\)&quot;&gt;&amp;&#39;/);
+      assert(!html.includes("<img")); assert(!html.includes("<b>status</b>"));
+      if (mode === "ff14web") {
+        assert.match(html, /退出当前收藏站/); assert.match(html, /不会退出 FF14WEB 原站或其他设备/);
+      } else assert.match(html, /收藏站账号 ·/);
+    }
+  } finally { sync.state = previous; }
+});
+
+check("missing or local authentication retains standalone registration and local limits", () => {
+  const sync = run("archiveSync"), previous = sync.state;
+  try {
+    let original;
+    for (const authentication of [undefined,{mode:"local"},{mode:"unknown"}]) {
+      sync.state = {message:"",error:"",user:{isGuest:true},authentication};
+      const html = run("accountPanelHtml()");
+      assert.match(html, /name="username"[^>]*minlength="3" maxlength="32"/);
+      assert.match(html, /name="password"[^>]*minlength="8" maxlength="128"/);
+      assert.match(html, /value="register">注册并保留当前档案/);
+      assert(!html.includes('name="twoFactorCode"')); assert(!html.includes("FF14WEB"));
+      if (original) assert.equal(html, original); else original = html;
+    }
+  } finally { sync.state = previous; }
+});
+
+check("2FA failure retains typed fields, submits upstream credentials verbatim and never persists them", async () => {
+  const sync = run("archiveSync"), previous = {state:sync.state,authenticate:sync.authenticate,openProfile:run("openProfile"),toast:run("toast"),demo:run("data.profile.demo")};
+  const buttons = [{disabled:false}], values = {username:" Ａ ",password:"UpstreamPassword!",twoFactorCode:"012345",mergeGuest:"on",token:"SHOULD_NOT_BE_SENT"};
+  context.accountTestForm = {values,querySelectorAll() { return buttons; }};
+  context.accountCalls = []; context.accountToasts = [];
+  const countBefore = storageWrites.length;
+  try {
+    sync.state = {authentication:{mode:"ff14web"}};
+    run('data.profile.demo=false;openProfile=()=>{throw Error("must retain current form on failure");};toast=message=>accountToasts.push(message);archiveSync.authenticate=async(mode,values)=>{accountCalls.push({mode,values});const error=Error("请输入原站的二次验证码");error.status=401;error.code="two_factor_required";throw error;};');
+    await run('submitAccount(accountTestForm,"register")');
+    assert.equal(buttons[0].disabled, false);
+    assert.deepEqual(values, {username:" Ａ ",password:"UpstreamPassword!",twoFactorCode:"012345",mergeGuest:"on",token:"SHOULD_NOT_BE_SENT"});
+    const calls = JSON.parse(run("JSON.stringify(accountCalls)"));
+    assert.deepEqual(calls, [{mode:"login",values:{username:" Ａ ",password:"UpstreamPassword!",mergeGuest:true,twoFactorCode:"012345"}}]);
+    assert.equal(run("accountToasts[0]"), "请输入原站的二次验证码");
+    assert.equal(storageWrites.length, countBefore);
+  } finally {
+    sync.state = previous.state; sync.authenticate = previous.authenticate;
+    context.savedAccountFunctions = previous;
+    run("openProfile=savedAccountFunctions.openProfile;toast=savedAccountFunctions.toast;data.profile.demo=savedAccountFunctions.demo;");
+  }
+});
+
+check("blank shared 2FA is omitted, demo merge is disabled, and local submit stays compatible", async () => {
+  const sync = run("archiveSync"), previous = {state:sync.state,authenticate:sync.authenticate,openProfile:run("openProfile"),toast:run("toast"),demo:run("data.profile.demo")};
+  context.accountTestForm = {values:{username:"x",password:"p",twoFactorCode:"",mergeGuest:"on"},querySelectorAll() { return []; }};
+  context.accountCalls = [];
+  try {
+    run("openProfile=()=>{};toast=()=>{};archiveSync.authenticate=async(mode,values)=>{accountCalls.push({mode,values});};data.profile.demo=true;");
+    sync.state = {authentication:{mode:"ff14web"}};
+    await run('submitAccount(accountTestForm,"login")');
+    sync.state = {authentication:{mode:"local"}};
+    context.accountTestForm.values.twoFactorCode = "012345";
+    run("data.profile.demo=false");
+    await run('submitAccount(accountTestForm,"register")');
+    assert.deepEqual(JSON.parse(run("JSON.stringify(accountCalls)")), [
+      {mode:"login",values:{username:"x",password:"p",mergeGuest:false}},
+      {mode:"register",values:{username:"x",password:"p",mergeGuest:true}},
+    ]);
+  } finally {
+    sync.state = previous.state; sync.authenticate = previous.authenticate;
+    context.savedAccountFunctions = previous;
+    run("openProfile=savedAccountFunctions.openProfile;toast=savedAccountFunctions.toast;data.profile.demo=savedAccountFunctions.demo;");
+  }
+});
+
+check("shared logout explains that upstream and other devices remain logged in", async () => {
+  const sync = run("archiveSync"), previous = {state:sync.state,logout:sync.logout,openProfile:run("openProfile"),toast:run("toast")};
+  context.accountToasts = [];
+  try {
+    sync.state = {authentication:{mode:"ff14web"}};
+    run('openProfile=()=>{};toast=message=>accountToasts.push(message);archiveSync.logout=async()=>{archiveSync.state.authentication={mode:"local"};};');
+    await run("logoutAccount()");
+    assert.equal(run("accountToasts[0]"), "已退出当前收藏站；FF14WEB 原站及其他设备仍保持登录");
+  } finally {
+    sync.state = previous.state; sync.logout = previous.logout;
+    context.savedAccountFunctions = previous;
+    run("openProfile=savedAccountFunctions.openProfile;toast=savedAccountFunctions.toast;");
+  }
+});
+
+check("shared-auth announcement describes optional deployment without claiming production enablement", () => {
+  const entry = Array.from(run("siteAnnouncements")).find(x => x.title === "统一账号接入（可选部署模式）");
+  assert(entry); assert.match(entry.text, /由部署者配置启用后/); assert.match(entry.text, /默认仍使用本地账号/);
+  assert(!/已接入生产|默认启用 FF14WEB/.test(entry.text));
+});
 
 check("3414 indexes; 96/192 batches; search includes last item", () => {
   assert.equal(run('find("mounts-3413").id'), 3413);

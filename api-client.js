@@ -1,4 +1,11 @@
-﻿import { copyArchive, archiveFingerprint, mergeArchives } from "./archive-model.js";
+import { copyArchive, archiveFingerprint, mergeArchives } from "./archive-model.js";
+function authenticationConfig(auth) {
+  if(!auth||auth.mode!=="ff14web")return {mode:"local"};
+  const config={mode:"ff14web"};
+  if(typeof auth.name==="string")config.name=auth.name;
+  if(typeof auth.origin==="string")config.origin=auth.origin;
+  return config;
+}
 export class ArchiveApiError extends Error {
   constructor(message,status=0,code="unavailable",details={}) { super(message);this.status=status;this.code=code;Object.assign(this,details); }
 }
@@ -39,16 +46,17 @@ export class ArchiveSynchronizer {
     storage=storage||{getItem:()=>null,setItem:()=>{}};
     Object.assign(this,{api,getArchive,setArchive,onState,storage,storageKey});
     this.ready=false;this.base=null;this.revision=0;this.running=null;this.timer=null;
-    this.state={connected:false,pending:false,busy:false,user:null,message:"正在连接数据库",error:""};
+    this.state={connected:false,pending:false,busy:false,user:null,authentication:{mode:"local"},message:"正在连接数据库",error:""};
     const saved=this.metadata();this.base=saved.base||null;this.state.pending=!!saved.pending;this.connecting=null;
   }
   metadata() { try{return JSON.parse(this.storage.getItem(this.storageKey))||{};}catch{return {};} }
   persist() {
     try {
-      const user=this.state.user;let owner=user===null||user===undefined?undefined:user.id;
-      if(owner===null||owner===undefined)owner=this.metadata().owner;
+      const user=this.state.user,saved=this.metadata();let owner=user===null||user===undefined?undefined:user.id;
+      let ownerIsGuest=user&&typeof user.isGuest==="boolean"?user.isGuest:undefined;
+      if(owner===null||owner===undefined){owner=saved.owner;ownerIsGuest=typeof saved.ownerIsGuest==="boolean"?saved.ownerIsGuest:undefined;}
       if(owner===null||owner===undefined)owner=null;
-      this.storage.setItem(this.storageKey,JSON.stringify({owner,pending:this.state.pending,base:this.base}));
+      this.storage.setItem(this.storageKey,JSON.stringify({owner,ownerIsGuest,pending:this.state.pending,base:this.base}));
     } catch {}
   }
   emit(message,error="") { if(message)this.state.message=message;this.state.error=error;this.onState(this.state); }
@@ -63,8 +71,14 @@ export class ArchiveSynchronizer {
     try {
       const session=await this.api.session(),meta=this.metadata(),local=this.getArchive();
       const pending=this.state.pending||!!meta.pending;
-      this.ready=true;this.state.connected=true;this.state.user=session.user;this.revision=session.revision;
-      if(session.user.isGuest&&session.revision===0) {
+      const hasOwner=meta.owner!==null&&meta.owner!==undefined;
+      const replacedAccount=session.user.isGuest&&hasOwner&&(meta.ownerIsGuest===false||(meta.owner!==session.user.id&&meta.ownerIsGuest!==true));
+      this.ready=true;this.state.connected=true;this.state.user=session.user;this.state.authentication=authenticationConfig(session.auth);this.revision=session.revision;
+      if((session.auth&&session.auth.sessionExpired===true)||replacedAccount) {
+        // A missing/expired account cookie must never import the previous owner's offline archive into a replacement guest.
+        this.backupLocal();clearTimeout(this.timer);
+        this.base=session.archive;this.state.pending=false;this.setArchive(session.archive,true);
+      } else if(session.user.isGuest&&session.revision===0) {
         this.base=session.archive;this.state.pending=archiveFingerprint(local)!==archiveFingerprint(this.base);
       } else if(pending&&(meta.owner===session.user.id||session.user.isGuest)) {
         this.base=meta.base||session.archive;
@@ -119,7 +133,7 @@ export class ArchiveSynchronizer {
     try{return await this.running;}finally{this.running=null;}
   }
   applySession(result) {
-    this.ready=true;this.state.connected=true;this.state.user=result.user;this.revision=result.revision;this.base=result.archive;
+    this.ready=true;this.state.connected=true;this.state.user=result.user;this.state.authentication=authenticationConfig(result.auth);this.revision=result.revision;this.base=result.archive;
     this.state.pending=false;this.setArchive(result.archive,true);this.persist();this.emit(this.settledMessage());
   }
   async authenticate(mode,values) {

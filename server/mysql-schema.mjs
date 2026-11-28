@@ -1,6 +1,6 @@
 export const COLLECTOR_TABLES = Object.freeze([
   "schema_migrations", "users", "catalog_items", "catalog_metadata",
-  "exchange_offers", "profiles", "collection_entries", "sessions",
+  "exchange_offers", "profiles", "collection_entries", "sessions", "external_accounts", "external_sessions",
 ]);
 
 export function validateTablePrefix(prefix) {
@@ -62,6 +62,14 @@ const schema = {
     columns: { token_hash: ascii("char(64)"), user_id: ascii("char(36)"), csrf_token: ascii("varchar(64)", false, false), expires_at: column("bigint"), created_at: column("bigint") },
     primary: ["token_hash"], indexes: [["expires_at"]], foreign: [["user_id", "users", "id", "CASCADE"]],
   },
+  external_accounts: {
+    columns: { provider_hash: ascii("char(64)"), subject: text("varchar(64)"), user_id: ascii("char(36)"), username: text("varchar(100)"), created_at: column("bigint") },
+    primary: ["provider_hash", "subject"], unique: [["user_id"]], foreign: [["user_id", "users", "id", "CASCADE"]],
+  },
+  external_sessions: {
+    columns: { token_hash: ascii("char(64)"), provider_hash: ascii("char(64)"), subject: text("varchar(64)"), upstream_token_hash: ascii("char(64)"), upstream_expires_at: column("bigint") },
+    primary: ["token_hash"], foreign: [["token_hash", "sessions", "token_hash", "CASCADE"]],
+  },
 };
 
 // MySQL adds redundant parentheses/backticks to CHECK_CLAUSE. Parse the small
@@ -112,7 +120,7 @@ const signature = value => JSON.stringify(value);
 const normalizeType = value => String(value).toLowerCase().replace(/^(tinyint|smallint|mediumint|int|bigint)\([0-9]+\)/, "$1");
 const restrict = value => value === "NO ACTION" ? "RESTRICT" : value;
 
-export async function preflightCollectorSchema(connection, { database, tablePrefix = "", versions = [1] }) {
+export async function preflightCollectorSchema(connection, { database, tablePrefix = "", versions = [1, 2] }) {
   validateTablePrefix(tablePrefix);
   const identifiers = collectorTableIdentifiers(tablePrefix);
   const names = COLLECTOR_TABLES.map(base => tablePrefix + base);
