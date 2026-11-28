@@ -209,7 +209,7 @@ export async function createApplication({root,databasePath=path.join(root,"data/
       if(pathname.includes("..")||pathname.includes("\\")||pathname.split("/").some(s=>s.startsWith(".")))throw new ApiError(403,"forbidden","禁止访问。");
       if(pathname.startsWith("/api/"))return await api(req,res,url,pathname);
       if(!["GET","HEAD"].includes(req.method))throw new ApiError(405,"method_not_allowed","请求方式不支持。");
-      if(!["/","/index.html","/app.js","/api-client.js","/archive-model.js","/style.css","/catalog.json","/favicon.svg"].includes(pathname)&&!/^\/assets\/[a-zA-Z0-9_-]+\.(webp|jpg|png|svg)$/.test(pathname))throw new ApiError(404,"not_found","未找到文件。");
+      if(!["/","/index.html","/app.js","/api-client.js","/archive-model.js","/theme.js","/style.css","/catalog.json","/favicon.svg"].includes(pathname)&&!/^\/assets\/[a-zA-Z0-9_-]+\.(webp|jpg|png|svg)$/.test(pathname))throw new ApiError(404,"not_found","未找到文件。");
       const filename=path.join(root,pathname==="/"?"index.html":pathname);if(!(await stat(filename)).isFile())throw new ApiError(404,"not_found","未找到文件。");const buffer=await readFile(filename);
       res.writeHead(200,{"Content-Type":mime[path.extname(filename)],"Cache-Control":pathname.startsWith("/assets/")?"public, max-age=86400":"no-cache"});res.end(req.method==="HEAD"?undefined:buffer);
     }catch(error){

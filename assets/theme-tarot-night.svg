@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 620" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#13121f"/><stop offset=".52" stop-color="#191729"/><stop offset="1" stop-color="#11101b"/></linearGradient>
+    <radialGradient id="halo"><stop stop-color="#947b54" stop-opacity=".19"/><stop offset="1" stop-color="#947b54" stop-opacity="0"/></radialGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#252238"/><stop offset="1" stop-color="#171624"/></linearGradient>
+  </defs>
+  <rect width="1600" height="620" fill="url(#sky)"/>
+  <ellipse cx="1250" cy="306" rx="425" ry="330" fill="url(#halo)"/>
+  <g stroke="#d8c18d" stroke-opacity=".23" stroke-width="1">
+    <circle cx="1240" cy="307" r="258"/><circle cx="1240" cy="307" r="222" stroke-dasharray="2 8"/>
+    <path d="M900 307h680M1240 32v550M1045 112l390 390M1435 112l-390 390" stroke-opacity=".12"/>
+    <path d="M1240 57v22m0 456v22M990 307h22m456 0h22M1064 131l15 15m322 322 15 15m0-352-15 15m-322 322-15 15"/>
+  </g>
+  <g fill="#e6d5ad">
+    <circle cx="842" cy="132" r="2"/><circle cx="937" cy="85" r="1.5"/><circle cx="1040" cy="75" r="2"/><circle cx="1487" cy="82" r="2"/><circle cx="1550" cy="180" r="1.5"/><circle cx="1516" cy="521" r="2"/><circle cx="1031" cy="545" r="1.5"/><circle cx="890" cy="487" r="2"/>
+  </g>
+  <g stroke="#ddc58f" stroke-width="1.4" stroke-linecap="round" opacity=".72">
+    <path d="M842 119v26m-13-13h26m90-59v20m-10-10h20m591 85v24m-12-12h24m-76 329v24m-12-12h24"/>
+  </g>
+  <g transform="rotate(-14 1038 332)">
+    <rect x="925" y="157" width="226" height="350" rx="5" fill="url(#card)" stroke="#b59b67" stroke-opacity=".74" stroke-width="1.5"/>
+    <rect x="936" y="168" width="204" height="328" rx="2" stroke="#b59b67" stroke-opacity=".48"/>
+    <path d="M949 181h24m-24 0v24m178 0v-24h-24m-178 299v-24m0 24h24m178-24v24h-24" stroke="#e0c98f" stroke-opacity=".78"/>
+    <circle cx="1038" cy="330" r="70" stroke="#bda773" stroke-opacity=".64"/>
+    <path d="M1038 250v160m-80-80h160m-137-57 114 114m0-114L981 387" stroke="#bda773" stroke-opacity=".46"/>
+    <path d="M1038 274c-26 19-36 39-36 59 0 26 17 43 36 56 20-13 37-30 37-56 0-20-11-40-37-59Z" fill="#b59b67" fill-opacity=".15" stroke="#d7bd82" stroke-opacity=".74"/>
+    <circle cx="1038" cy="330" r="17" fill="#dfc789" fill-opacity=".18" stroke="#dfc789" stroke-opacity=".78"/>
+    <text x="1038" y="194" fill="#d7c28f" font-family="serif" font-size="12" letter-spacing="3" text-anchor="middle">THE MOON</text>
+  </g>
+  <g transform="rotate(13 1450 333)">
+    <rect x="1340" y="164" width="220" height="345" rx="5" fill="url(#card)" stroke="#b59b67" stroke-opacity=".68" stroke-width="1.5"/>
+    <rect x="1351" y="175" width="198" height="323" rx="2" stroke="#b59b67" stroke-opacity=".4"/>
+    <circle cx="1450" cy="324" r="63" stroke="#c6ae78" stroke-opacity=".62"/>
+    <path d="M1450 239v170m-84-85h168m-144-60 120 120m0-120-120 120" stroke="#c6ae78" stroke-opacity=".38"/>
+    <path d="m1450 268 14 42 44 14-44 14-14 43-14-43-44-14 44-14 14-42Z" fill="#c9b278" fill-opacity=".18" stroke="#d6c18e" stroke-opacity=".66"/>
+    <text x="1450" y="201" fill="#d7c28f" font-family="serif" font-size="12" letter-spacing="3" text-anchor="middle">THE STAR</text>
+  </g>
+  <g transform="rotate(2 1238 311)">
+    <rect x="1114" y="91" width="252" height="430" rx="6" fill="url(#card)" stroke="#d4bb7e" stroke-opacity=".88" stroke-width="2"/>
+    <rect x="1127" y="104" width="226" height="404" rx="3" stroke="#d4bb7e" stroke-opacity=".58"/>
+    <path d="M1140 117h26m-26 0v26m200 0v-26h-26m-174 385v-26m0 26h26m174-26v26h-26" stroke="#e0ca91" stroke-opacity=".84"/>
+    <text x="1240" y="140" fill="#e0ca91" font-family="serif" font-size="13" letter-spacing="4" text-anchor="middle">XVII</text>
+    <circle cx="1240" cy="296" r="94" stroke="#cfb87e" stroke-opacity=".75"/>
+    <circle cx="1240" cy="296" r="78" stroke="#cfb87e" stroke-opacity=".32" stroke-dasharray="1 7"/>
+    <path d="M1240 186v220m-110-110h220m-78-78-84 156m0-156 84 156" stroke="#cfb87e" stroke-opacity=".38"/>
+    <circle cx="1240" cy="296" r="34" fill="#d4bc82" fill-opacity=".16" stroke="#e0ca91" stroke-opacity=".88"/>
+    <path d="M1240 262c-13 10-20 22-20 34 0 14 9 24 20 31 11-7 20-17 20-31 0-12-7-24-20-34Z" fill="#dbc487" fill-opacity=".34" stroke="#e4cf96" stroke-width="1.2"/>
+    <path d="M1240 229v-20m0 194v-20m-67-87h-20m174 0h-20m-115-48-14-14m124 124-14-14m0-96 14-14m-124 124 14-14" stroke="#e0ca91" stroke-opacity=".8" stroke-linecap="round"/>
+    <text x="1240" y="447" fill="#e0ca91" font-family="serif" font-size="13" letter-spacing="4" text-anchor="middle">THE STAR</text>
+    <path d="M1180 466h120" stroke="#d4bb7e" stroke-opacity=".44"/>
+  </g>
+  <g fill="#d8c18d" opacity=".78">
+    <path d="m1087 92 4 10 10 4-10 4-4 10-4-10-10-4 10-4 4-10Zm333 432 3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8Z"/>
+  </g>
+</svg>

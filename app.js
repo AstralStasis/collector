@@ -15,6 +15,8 @@ const esc = (value) =>
 const icon = (name, cls = "") =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.sparkles}</svg>`;
 const paths = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20.7 13.1A8.8 8.8 0 0 1 10.9 3.3 8.9 8.9 0 1 0 20.7 13.1Z"/><path d="m18 2 .8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8Z"/>',
   star: '<path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6Z"/><path d="m19 2 .7 2.3L22 5l-2.3.7L19 8l-.7-2.3L16 5l2.3-.7Z"/>',
   sparkles:
     '<path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z"/><path d="m21 2 .4 1.6L23 4l-1.6.4L21 6l-.4-1.6L19 4l1.6-.4Z"/>',
@@ -71,6 +73,41 @@ const paths = {
   refresh:
     '<path d="M3 10a9 9 0 0 1 15-5l3 3M21 2v6h-6M21 14A9 9 0 0 1 6 19l-3-3M3 22v-6h6"/>',
 };
+const themeCopy = {
+  night: {
+    eyebrow: "THE CELESTIAL ARCHIVE · XVIII",
+    title: "循星而行，<br><span>珍藏命运的回响。</span>",
+    description: "翻开属于你的收藏之牌。<br>让每一份心愿，成为下一段旅途的指引。",
+    discover: "翻开下一份珍藏",
+    caption: "THE MOON · 月下藏馆"
+  },
+  day: {
+    eyebrow: "日和御签 · 今日のめぐり",
+    title: "把旅途的好缘，<br><span>一件件结成珍藏。</span>",
+    description: "拾一枚心愿，系一段缘。<br>在艾欧泽亚，遇见属于你的今日小吉。",
+    discover: "寻一份今日良缘",
+    caption: "縁結び · 日和藏馆"
+  }
+};
+function themeMode() {
+  return window.ArchiveTheme && window.ArchiveTheme.getTheme() === "day" ? "day" : "night";
+}
+function themeControls() {
+  const mode = themeMode();
+  return `<div class="theme-switcher" role="group" aria-label="页面日夜主题"><button class="theme-choice" type="button" data-action="theme-change" data-theme="day" aria-pressed="${mode === "day"}" aria-label="日间模式 · 日式占卜" title="日间模式 · 日式占卜">${icon("sun")}<span class="theme-choice-label">日间</span></button><button class="theme-choice" type="button" data-action="theme-change" data-theme="night" aria-pressed="${mode === "night"}" aria-label="夜间模式 · 西方塔罗" title="夜间模式 · 西方塔罗">${icon("moon")}<span class="theme-choice-label">夜间</span></button></div>`;
+}
+function updateThemeUI() {
+  const mode = themeMode(), copy = themeCopy[mode];
+  document.querySelectorAll(".theme-choice").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.theme === mode));
+  });
+  document.querySelectorAll("[data-theme-copy]").forEach((element) => {
+    const key = element.getAttribute("data-theme-copy");
+    if (!hasOwn(copy, key)) return;
+    if (key === "title" || key === "description") element.innerHTML = copy[key];
+    else element.textContent = copy[key];
+  });
+}
 const categories = {
   "ultimates": {
     "name": "绝本武器",
@@ -443,7 +480,7 @@ function render() {
     exchange: "可兑换的独占物品",
   };
   $("#app").innerHTML =
-    `<div class="mobile-overlay" data-action="close-menu"></div><aside class="sidebar" aria-label="主要导航"><button class="brand" data-action="navigate" data-view="overview" aria-label="光之藏馆首页"><span class="brand-symbol">${icon("star")}</span><span><h1>光之藏馆</h1><small>EORZEA ARCHIVE</small></span></button><div class="nav-label">你的冒险手记</div><nav class="nav-stack">${navItem("overview", "收藏总览", "grid")}${navItem("wishlist", "我的心愿单", "heart", data.wishlist.length, true)}${navItem("plan", "收集计划", "route", data.plan.filter((k) => !ownedKeys.has(k)).length)}</nav>${catalogNavigation()}<div class="nav-label">成长记录</div><nav class="nav-stack">${navItem("progress", "收藏进度", "trophy")}</nav><div class="sidebar-bottom"><div class="sidebar-note">${icon("feather")}<strong>每一份热爱，都有回响</strong><p>不必急着抵达终点。<br>下一份珍藏，就在下一段旅途。</p><button data-action="planner">寻找收藏灵感 ${icon("arrow")}</button></div><button class="save-status" data-action="profile"><span class="dot"></span><span data-sync-status>${esc(archiveSync.state.message)}</span></button><div class="sidebar-footer">${icon("settings")}<button data-action="profile">档案设置</button><span>v1.0</span></div></div></aside><div class="app-shell"><header class="topbar"><button class="icon-btn mobile-menu" data-action="open-menu" aria-label="打开导航">${icon("menu")}</button><div class="breadcrumb">${icon("home")}<span>我的藏馆</span><span class="slash">/</span><span>${titles[view] || optional(categories[view], entry => entry.title) || "收藏总览"}</span></div><div class="top-actions"><label class="global-search">${icon("search")}<input id="global-search" type="search" autocomplete="off" maxlength="80" placeholder="搜索藏品、名称或获取方式…" value="${esc(query)}" aria-label="搜索全部藏品"><kbd>Ctrl K</kbd></label><button class="icon-btn notice-button" data-action="announcements" aria-label="查看网站修改公告" title="网站修改公告">${icon("bell")}</button><button class="profile-button" data-action="profile"><span class="profile-avatar">光</span><div><strong>${esc(data.profile.name)}</strong><small>${data.profile.demo ? "演示档案 · " : ""}收藏家</small></div>${icon("down")}</button></div></header><main id="main" class="main" tabindex="-1"></main></div>`;
+    `<div class="mobile-overlay" data-action="close-menu"></div><aside class="sidebar" aria-label="主要导航"><button class="brand" data-action="navigate" data-view="overview" aria-label="光之藏馆首页"><span class="brand-symbol">${icon("star")}</span><span><h1>光之藏馆</h1><small>EORZEA ARCHIVE</small></span></button><div class="nav-label">你的冒险手记</div><nav class="nav-stack">${navItem("overview", "收藏总览", "grid")}${navItem("wishlist", "我的心愿单", "heart", data.wishlist.length, true)}${navItem("plan", "收集计划", "route", data.plan.filter((k) => !ownedKeys.has(k)).length)}</nav>${catalogNavigation()}<div class="nav-label">成长记录</div><nav class="nav-stack">${navItem("progress", "收藏进度", "trophy")}</nav><div class="sidebar-bottom"><div class="sidebar-note">${icon("feather")}<strong>每一份热爱，都有回响</strong><p>不必急着抵达终点。<br>下一份珍藏，就在下一段旅途。</p><button data-action="planner">寻找收藏灵感 ${icon("arrow")}</button></div><button class="save-status" data-action="profile"><span class="dot"></span><span data-sync-status>${esc(archiveSync.state.message)}</span></button><div class="sidebar-footer">${icon("settings")}<button data-action="profile">档案设置</button><span>v1.0</span></div></div></aside><div class="app-shell"><header class="topbar"><button class="icon-btn mobile-menu" data-action="open-menu" aria-label="打开导航">${icon("menu")}</button><div class="breadcrumb">${icon("home")}<span>我的藏馆</span><span class="slash">/</span><span>${titles[view] || optional(categories[view], entry => entry.title) || "收藏总览"}</span></div><div class="top-actions"><label class="global-search">${icon("search")}<input id="global-search" type="search" autocomplete="off" maxlength="80" placeholder="搜索藏品、名称或获取方式…" value="${esc(query)}" aria-label="搜索全部藏品"><kbd>Ctrl K</kbd></label>${themeControls()}<button class="icon-btn notice-button" data-action="announcements" aria-label="查看网站修改公告" title="网站修改公告">${icon("bell")}</button><button class="profile-button" data-action="profile"><span class="profile-avatar">光</span><div><strong>${esc(data.profile.name)}</strong><small>${data.profile.demo ? "演示档案 · " : ""}收藏家</small></div>${icon("down")}</button></div></header><main id="main" class="main" tabindex="-1"></main></div>`;
   renderMain();
 }
 function ring() {
@@ -475,7 +512,7 @@ function renderMain() {
   }
   const isOverview = view === "overview";
   const heading = isOverview
-    ? `<div class="welcome"><div><p>属于你的艾欧泽亚收藏手记</p><h2>你好，${esc(data.profile.name)} <span>✧</span></h2></div><div><span class="welcome-note">${data.profile.demo ? "正在浏览演示收藏" : "继续书写你的收藏故事"}</span><button class="secondary-btn" data-action="profile">${icon("folder")} 管理收藏档案</button></div></div><div class="hero-row"><section class="hero" aria-labelledby="hero-title"><div class="hero-content"><div class="eyebrow">${icon("sparkles")} EVERY COLLECTION TELLS A STORY</div><h2 id="hero-title">把艾欧泽亚的浪漫，<br><span>一件件收藏。</span></h2><p>从第一只陆行鸟，到心心念念的那一道光。<br>记录你的热爱，发现下一段值得出发的旅程。</p><button class="primary-btn" data-action="discover">发现下一份珍藏 ${icon("arrow")}</button></div><span class="hero-caption">${icon("compass")} 8.0 EVERCOLD · 官方预告插画</span></section><section class="journey-card" aria-label="我的收藏旅程"><div class="section-title"><h2>我的收藏旅程</h2>${icon("trophy")}</div>${ring()}<div class="journey-stats">已点亮 <strong>${countOwned()}</strong> 件珍藏 <span> / </span>  ${catalog.length} 件</div><div class="journey-bottom"><span>${icon("feather")} 每一步，都算数</span><button data-action="navigate" data-view="progress">查看旅程 →</button></div></section></div>${stats()}`
+    ? `<div class="welcome"><div><p>属于你的艾欧泽亚收藏手记</p><h2>你好，${esc(data.profile.name)} <span>✧</span></h2></div><div><span class="welcome-note">${data.profile.demo ? "正在浏览演示收藏" : "继续书写你的收藏故事"}</span><button class="secondary-btn" data-action="profile">${icon("folder")} 管理收藏档案</button></div></div><div class="hero-row"><section class="hero" aria-labelledby="hero-title"><div class="hero-content"><div class="eyebrow">${icon("sparkles")} <span data-theme-copy="eyebrow">${themeCopy[themeMode()].eyebrow}</span></div><h2 id="hero-title" data-theme-copy="title">${themeCopy[themeMode()].title}</h2><p data-theme-copy="description">${themeCopy[themeMode()].description}</p><button class="primary-btn" data-action="discover"><span data-theme-copy="discover">${themeCopy[themeMode()].discover}</span> ${icon("arrow")}</button></div><span class="hero-caption">${icon("compass")} <span data-theme-copy="caption">${themeCopy[themeMode()].caption}</span></span></section><section class="journey-card" aria-label="我的收藏旅程"><div class="section-title"><h2>我的收藏旅程</h2>${icon("trophy")}</div>${ring()}<div class="journey-stats">已点亮 <strong>${countOwned()}</strong> 件珍藏 <span> / </span>  ${catalog.length} 件</div><div class="journey-bottom"><span>${icon("feather")} 每一步，都算数</span><button data-action="navigate" data-view="progress">查看旅程 →</button></div></section></div>${stats()}`
     : pageHeading();
   main.innerHTML =
     heading +
@@ -762,12 +799,16 @@ function openClearConfirm() {
 }
 function openAbout() {
   showModal(
-    `<div class="simple-modal about-copy"><div class="eyebrow" style="margin-bottom:12px">MADE FOR THE JOURNEY</div><h2 id="modal-title">关于光之藏馆</h2><p>为热爱 FINAL FANTASY XIV 的光之战士制作的非官方收藏手记。本站收录 ${catalog.length} 个藏品，并非完整游戏数据库。</p><h3>版本与收录范围</h3><p>最新已发布国际服客户端：${esc(catalogMeta.latestReleasedPatch || "—")}；图鉴按 API 列表整理，活动开放与实际可获取状态以游戏内为准。8.0 Evercold 尚未发售，仅使用已公开的官方预告插画。武器和工具按实际物品记录，覆盖已收录系列的终阶与绝本物品，不等于包含全部强化中间阶段。</p><h3>资料与图片来源</h3><p>条目及社区持有率来自 <a href="https://ffxivcollect.com/" target="_blank" rel="noopener noreferrer">FFXIV Collect</a>，游戏图标来自 <a href="https://v2.xivapi.com/" target="_blank" rel="noopener noreferrer">XIVAPI</a>；背景使用 <a href="https://na.finalfantasyxiv.com/evercold/media/" target="_blank" rel="noopener noreferrer">8.0 Evercold 官方媒体页</a>。API 资料同步时间：${esc(catalogUpdatedAt())}。武器与工具物品资料来自 XIVAPI 游戏数据；未核实中文名的新增条目保留英文原名。条件以游戏内及原始资料为准。</p><h3>智能规划如何工作</h3><p>推荐在浏览器本地完成，根据未收藏条目、心愿单、玩法偏好和目标数量进行排序。没有模型对话，也不需要 API 密钥。时间预算只用于控制计划长度，不是获取耗时估计。</p><h3>你的收藏，属于你</h3><p>数据库连接时档案会自动同步，浏览器同时保留离线备份。注册收藏站账号后可跨浏览器使用，也可导入或导出 JSON 档案。本站不连接游戏账号，不自动同步角色信息。</p><p>© SQUARE ENIX CO., LTD. All Rights Reserved.<br>FINAL FANTASY XIV 及其相关图像、名称归各权利人所有。</p></div>`,
+    `<div class="simple-modal about-copy"><div class="eyebrow" style="margin-bottom:12px">MADE FOR THE JOURNEY</div><h2 id="modal-title">关于光之藏馆</h2><p>为热爱 FINAL FANTASY XIV 的光之战士制作的非官方收藏手记。本站收录 ${catalog.length} 个藏品，并非完整游戏数据库。</p><h3>版本与收录范围</h3><p>最新已发布国际服客户端：${esc(catalogMeta.latestReleasedPatch || "—")}；图鉴按 API 列表整理，活动开放与实际可获取状态以游戏内为准。8.0 Evercold 尚未发售，仅使用已公开的官方预告插画。武器和工具按实际物品记录，覆盖已收录系列的终阶与绝本物品，不等于包含全部强化中间阶段。</p><h3>资料与图片来源</h3><p>条目及社区持有率来自 <a href="https://ffxivcollect.com/" target="_blank" rel="noopener noreferrer">FFXIV Collect</a>，游戏图标来自 <a href="https://v2.xivapi.com/" target="_blank" rel="noopener noreferrer">XIVAPI</a>；站内历史背景素材来自 <a href="https://na.finalfantasyxiv.com/evercold/media/" target="_blank" rel="noopener noreferrer">8.0 Evercold 官方媒体页</a>，当前日夜主题装饰为本站原创 SVG。API 资料同步时间：${esc(catalogUpdatedAt())}。武器与工具物品资料来自 XIVAPI 游戏数据；未核实中文名的新增条目保留英文原名。条件以游戏内及原始资料为准。</p><h3>智能规划如何工作</h3><p>推荐在浏览器本地完成，根据未收藏条目、心愿单、玩法偏好和目标数量进行排序。没有模型对话，也不需要 API 密钥。时间预算只用于控制计划长度，不是获取耗时估计。</p><h3>你的收藏，属于你</h3><p>数据库连接时档案会自动同步，浏览器同时保留离线备份。注册收藏站账号后可跨浏览器使用，也可导入或导出 JSON 档案。本站不连接游戏账号，不自动同步角色信息。</p><p>© SQUARE ENIX CO., LTD. All Rights Reserved.<br>FINAL FANTASY XIV 及其相关图像、名称归各权利人所有。</p></div>`,
     "about",
   );
 }
 // Newest website changes first; these announcements are shared by every archive.
 const siteAnnouncements = [
+  {
+    date: "2026-11-29", title: "日夜双主题上线",
+    text: "日间是和纸、朱印与御签意象的日式占卜风格，夜间是星月、金线与牌面的西方塔罗风格，并加入轻量繁星动效。文字会随屏幕宽度自适应，系统减少动态时停止装饰动画。可在顶栏随时切换，浏览器会记住选择；主题仅改变界面，不影响账号、收藏或收集计划。",
+  },
   {
     date: "2026-11-29", title: "统一账号接入（可选部署模式）",
     text: "藏馆新增可选的 FF14WEB 统一账号接入模式，由部署者配置启用后，可使用原站用户名或 UID、密码及所需的二次验证码登录。默认仍使用本地账号；统一账号不代表跨站免登录，同名旧收藏站账号不会自动合并。",
@@ -862,11 +903,20 @@ function exportData() {
   setTimeout(() => URL.revokeObjectURL(url), 3000);
   toast("收藏档案已导出");
 }
+window.addEventListener("archive:theme-change", updateThemeUI);
 document.addEventListener("click", (event) => {
   const el = event.target.closest("[data-action]");
   if (!el) return;
   const a = el.dataset.action,
     key = el.dataset.key;
+  if (a === "theme-change") {
+    const mode = el.dataset.theme;
+    if ((mode === "day" || mode === "night") && window.ArchiveTheme) {
+      window.ArchiveTheme.setTheme(mode);
+      updateThemeUI();
+    }
+    return;
+  }
   if (a === "backdrop") {
     if (event.target === el) closeModal();
     return;

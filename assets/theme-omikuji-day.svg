@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 620" fill="none">
+  <defs>
+    <pattern id="paper" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="4" cy="7" r=".7" fill="#8d795b" fill-opacity=".11"/><circle cx="24" cy="23" r=".6" fill="#8d795b" fill-opacity=".08"/></pattern>
+  </defs>
+  <rect width="1600" height="620" fill="#f3ecdf"/><rect width="1600" height="620" fill="url(#paper)"/>
+  <circle cx="1288" cy="238" r="164" fill="#d99578" fill-opacity=".18"/>
+  <circle cx="1288" cy="238" r="124" stroke="#b04a3b" stroke-opacity=".2"/>
+  <path d="M860 469c114-76 184-108 276-118 100-11 177 23 270 7 69-12 128-47 194-95v357H860V469Z" fill="#91a8a0" fill-opacity=".24"/>
+  <path d="M1038 359c64-99 114-151 161-151 43 0 92 52 150 151" stroke="#55716a" stroke-opacity=".39" stroke-width="2"/>
+  <g stroke="#47645d" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1100 532V202m279 330V202" stroke-width="15"/>
+    <path d="M1081 206h317m-346-17h375l-20 25h-334l-21-25Zm84 82h221m-179 0v244m137-244v244" stroke-width="10"/>
+    <path d="M1134 303h210M1162 319h154" stroke-width="2" opacity=".58"/>
+  </g>
+  <g fill="#ad4438">
+    <path d="M1046 184c74-12 143-16 211-16s140 4 216 16l-27 15h-373l-27-15Z"/>
+    <path d="M1072 210h374v8h-374z"/>
+  </g>
+  <g stroke="#a9493d" stroke-width="3" stroke-linecap="round" opacity=".84">
+    <path d="M1085 214c-24 22-26 50-20 71m334-71c24 22 26 50 20 71"/>
+  </g>
+  <g transform="rotate(-7 972 357)">
+    <path d="M916 275h116v151H916z" fill="#e8d3ad" stroke="#96764d" stroke-width="2"/>
+    <path d="M916 275h116l-13-22h-90l-13 22Z" fill="#bd8d59" stroke="#96764d" stroke-width="2"/>
+    <circle cx="974" cy="288" r="3" fill="#80593a"/>
+    <path d="M945 316h58m-58 16h44m-44 16h53" stroke="#9b7151" stroke-opacity=".55" stroke-width="2"/>
+    <text x="974" y="392" fill="#a04436" font-family="serif" font-size="31" text-anchor="middle">縁</text>
+  </g>
+  <g transform="rotate(8 1480 357)">
+    <path d="M1420 269h120v166h-120z" fill="#e6cfaa" stroke="#98764f" stroke-width="2"/>
+    <path d="M1420 269h120l-15-24h-90l-15 24Z" fill="#be8c59" stroke="#98764f" stroke-width="2"/>
+    <circle cx="1480" cy="283" r="3" fill="#80593a"/>
+    <path d="M1448 316h64m-64 17h51m-51 17h58" stroke="#9b7151" stroke-opacity=".55" stroke-width="2"/>
+    <text x="1480" y="399" fill="#a04436" font-family="serif" font-size="30" text-anchor="middle">福</text>
+  </g>
+  <g stroke="#b14b3d" stroke-linecap="round" stroke-linejoin="round" opacity=".82">
+    <path d="M1420 228c48 22 93 50 134 95m-131-74c-26 8-43 20-56 40m129-4c19-1 34 2 48 10" stroke-width="2"/>
+    <path d="M1387 269c-16-20-31-21-41-13 8 12 19 19 41 13Zm68 10c11-22 25-29 37-23-4 15-16 24-37 23Zm63 43c21-11 36-9 42 3-13 8-27 8-42-3Zm-119-76c0-18 8-29 21-30 2 13-4 24-21 30Z" fill="#719084" fill-opacity=".74"/>
+  </g>
+  <g fill="#c46559" fill-opacity=".75">
+    <path d="M1360 126c8 6 11 13 8 20-8-2-13-7-14-15 1-2 3-4 6-5Zm46 36c9 3 14 9 13 17-8 0-14-4-17-12 0-2 1-4 4-5Zm-137-12c7-7 15-9 21-4-3 8-9 12-18 12-2-2-3-5-3-8Zm181 94c8-5 16-5 21 1-5 7-12 10-20 8-1-3-1-6-1-9Z"/>
+  </g>
+  <g fill="#fff9ee" stroke="#ca6d5d" stroke-width="1.4">
+    <path d="M1550 116c19-16 37-14 46 3-9 10-23 11-38 3 13 2 26 10 28 24-16 3-29-5-35-22 1 15-5 27-19 31-10-16-4-29 18-39Z"/>
+    <path d="M888 140c17-14 32-12 40 3-8 8-20 9-33 2 12 2 22 8 24 20-14 3-24-5-30-19 1 12-4 22-16 26-8-14-3-24 15-32Z"/>
+  </g>
+  <g fill="#b54a3c" opacity=".88">
+    <circle cx="1567" cy="329" r="5"/><circle cx="1567" cy="343" r="5"/><circle cx="1554" cy="336" r="5"/><circle cx="1580" cy="336" r="5"/><circle cx="1567" cy="336" r="4"/>
+    <circle cx="894" cy="498" r="4"/><circle cx="894" cy="510" r="4"/><circle cx="882" cy="504" r="4"/><circle cx="906" cy="504" r="4"/><circle cx="894" cy="504" r="3"/>
+  </g>
+  <g transform="rotate(-9 1275 488)">
+    <path d="m1230 409 90 17-37 156-90-17 37-156Z" fill="#fff9ef" stroke="#ba6a58" stroke-width="1.5"/>
+    <path d="m1243 433 55 10m-60 12 46 9m-50 13 53 10m-58 13 38 7" stroke="#ab7862" stroke-opacity=".46" stroke-width="2"/>
+    <path d="m1226 474 7 10 12-1-9 8 2 12-10-6-10 6 3-12-9-8 12 1 2-10Z" fill="#b84b3d" fill-opacity=".82"/>
+  </g>
+  <g fill="#a94739" opacity=".75">
+    <path d="m1172 78 4 10 10 4-10 4-4 10-4-10-10-4 10-4 4-10Zm384 385 3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8Z"/>
+  </g>
+</svg>
