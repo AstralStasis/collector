@@ -50,7 +50,7 @@ async function fixture(t, kind) {
         try {
           // MYSQL_TEST_URL is test-only opt-in; delete only users made here.
           for (const id of users) {
-            if (kind === "mysql") await app.store.pool.execute("DELETE FROM users WHERE id = ?", [id]);
+            if (kind === "mysql") await app.store.pool.execute("DELETE FROM " + app.store.table("users") + " WHERE id = ?", [id]);
             else app.store.db.prepare("DELETE FROM users WHERE id = ?").run(id);
           }
         } finally { await app.close(); }
@@ -59,7 +59,7 @@ async function fixture(t, kind) {
   });
   const databaseConfig = kind === "sqlite"
     ? { client: "sqlite", filename: path.join(root, "archive.sqlite") }
-    : readDatabaseConfig({ root, env: { DATABASE_CLIENT: "mysql", MYSQL_URL: process.env.MYSQL_TEST_URL } });
+    : readDatabaseConfig({ root, env: { DATABASE_CLIENT: "mysql", MYSQL_URL: process.env.MYSQL_TEST_URL, MYSQL_TABLE_PREFIX: process.env.MYSQL_TEST_TABLE_PREFIX || "" } });
   if (kind === "mysql") assert.match(databaseConfig.connection.database, /(?:^|[_-])test(?:[_-]|$)/i, "MYSQL_TEST_URL must name a dedicated test database.");
   await writeFile(path.join(root, "catalog.json"), JSON.stringify({ meta: catalog.meta, items: catalog.items.slice(0, 3) }));
   async function open() {

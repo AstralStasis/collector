@@ -14,14 +14,15 @@ const uniqueUsername = () => "http_" + randomUUID().split("-").join("").slice(0,
 async function fixture(t, kind) {
   const options = { root, authLimit: 100, logger: { error() {} } };
   if (kind === "sqlite") options.databasePath = ":memory:";
-  else options.databaseConfig = readDatabaseConfig({ root, env: { DATABASE_CLIENT: "mysql", MYSQL_URL: process.env.MYSQL_TEST_URL } });
+  else options.databaseConfig = readDatabaseConfig({ root, env: { DATABASE_CLIENT: "mysql", MYSQL_URL: process.env.MYSQL_TEST_URL, MYSQL_TABLE_PREFIX: process.env.MYSQL_TEST_TABLE_PREFIX || "" } });
+  if (kind === "mysql") assert.match(options.databaseConfig.connection.database, /(?:^|[_-])test(?:[_-]|$)/i, "MYSQL_TEST_URL must name a dedicated test database.");
   const app = await createApplication(options);
   const users = new Set();
   t.after(async () => {
     try {
       // Only delete users returned to these test clients; never drop a database.
       for (const id of users) {
-        if (kind === "mysql") await app.store.pool.execute("DELETE FROM users WHERE id = ?", [id]);
+        if (kind === "mysql") await app.store.pool.execute("DELETE FROM " + app.store.table("users") + " WHERE id = ?", [id]);
         else app.store.db.prepare("DELETE FROM users WHERE id = ?").run(id);
       }
     } finally { await app.close(); }

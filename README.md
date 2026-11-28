@@ -32,11 +32,26 @@
      ON eorzea_archive.* TO 'eorzea'@'localhost';
    ```
 
-2. 将 .env.example 复制为 .env，填写 MYSQL_HOST、MYSQL_PORT、MYSQL_DATABASE、MYSQL_USER、MYSQL_PASSWORD，保留 DATABASE_CLIENT=mysql。也可使用 MYSQL_URL；URL 中的特殊字符需编码。单独的 MYSQL_* 连接字段优先于 URL。不要将 .env 提交到版本库。
-3. 执行 npm ci、npm run db:migrate、npm run db:seed、npm start。正常启动也会自动检查迁移并幂等导入 catalog.json，无需重复手工导入；已存在的用户收藏不会被图鉴更新覆盖。
+2. 将 .env.example 复制为 .env，推荐填写与 FF14WEB 兼容的 canonical 变量 DB_HOST、DB_PORT、DB_NAME、DB_USER、DB_PASSWORD，保留 DATABASE_CLIENT=mysql。旧 MYSQL_HOST、MYSQL_PORT、MYSQL_DATABASE、MYSQL_USER、MYSQL_PASSWORD 与 MYSQL_URL 仍兼容；URL 中的特殊字符需编码。DB_HOST、DB_PORT、DB_USER、DB_PASSWORD、DB_NAME 任一出现（包括空值）即整套使用 DB_* 身份配置，必须同时提供非空 DB_USER 和 DB_NAME，不会混用旧 MYSQL_* 身份或 MYSQL_URL；DB_HOST、DB_PORT 未设置时分别默认 127.0.0.1、3306，DB_PASSWORD 未设置时默认空密码，显式空密码也会保留。未使用 DB_* 身份时，单独 MYSQL_* 身份字段仍优先于 MYSQL_URL。部分数据库配置缺少用户名或库名会失败，不会静默回退 SQLite；未配置数据库变量时仍使用 SQLite。不要将 .env 提交到版本库。
+3. 执行 npm ci、npm run db:migrate、npm run db:seed、npm start。正常启动也会自动检查迁移并幂等导入 catalog.json，无需重复手工导入；已存在的用户收藏不会被图鉴更新覆盖。MySQL 建表 SQL 是表前缀模板，应由应用按当前配置展开执行，不要直接 SOURCE 或手工导入 database/mysql/ 中的模板。
 4. 执行 npm run db:health，或访问 /api/health；正常结果包含 database: "mysql"。无法连接时启动失败，不会静默回退 SQLite；运行中健康检查失败返回 HTTP 503。
 
-已针对 MySQL 8.0.24 禁用不完整的 query attributes 协议协商，继续使用参数化预处理语句。远程数据库可设置 MYSQL_SSL=true，启用服务器证书校验；私有 CA 用 MYSQL_SSL_CA 指定 PEM 文件。MYSQL_CONNECTION_LIMIT 默认 10，MYSQL_CONNECT_TIMEOUT 默认 10000 毫秒。迁移和种子导入使用数据库命名锁串行执行；档案保存使用同一连接内的事务与行锁，版本过期返回 409，防止多个窗口覆盖彼此的修改。
+已针对 MySQL 8.0.24 禁用不完整的 query attributes 协议协商，继续使用参数化预处理语句。远程数据库可设置 DB_SSL=true，启用服务器证书校验；私有 CA 用 DB_SSL_CA 指定 PEM 文件，只有启用 TLS 时才可配置 CA，不支持关闭证书校验。DB_CONNECTION_LIMIT 默认 10，DB_CONNECT_TIMEOUT 默认 10000 毫秒；对应 MYSQL_CONNECTION_LIMIT、MYSQL_CONNECT_TIMEOUT、MYSQL_SSL、MYSQL_SSL_CA 仍兼容，DB_* 按字段优先。迁移和种子导入使用数据库命名锁串行执行；档案保存使用同一连接内的事务与行锁，版本过期返回 409，防止多个窗口覆盖彼此的修改。
+
+### 同数据库不同表
+
+若与 FF14WEB 使用同一 MySQL 数据库，本项目使用独立表前缀，例如：
+
+```dotenv
+DB_NAME=ffxiv_hunt_control
+DB_TABLE_PREFIX=collector_
+```
+
+配合 DB_HOST、DB_PORT、DB_USER、DB_PASSWORD 等连接字段使用；推荐为本项目准备独立的服务端数据库凭据。DB_HOST、DB_PORT、DB_USER、DB_PASSWORD、DB_NAME 任一出现（包括空值）时，默认表前缀为 collector_。只使用旧 MYSQL_* 或 MYSQL_URL 的现有身份配置保持空前缀，以继续访问原有数据；单独添加 DB_CONNECTION_LIMIT、DB_CONNECT_TIMEOUT、DB_SSL 或 DB_SSL_CA 等调优配置不会更改此前缀。不会自动改前缀或迁移现有数据。使用 DB_* 身份时，只接受显式 DB_TABLE_PREFIX，否则固定使用 collector_，忽略遗留 MYSQL_TABLE_PREFIX，避免环境残留切换到旧表。使用 legacy 身份时，按 DB_TABLE_PREFIX > MYSQL_TABLE_PREFIX > 空前缀选择。显式 DB_TABLE_PREFIX= 始终保留空字符串。前缀只允许空字符串或匹配 ^[a-z][a-z0-9_]{0,31}$，更改前缀会切换所访问的表，请先确认目标并备份。
+
+同库不同表不共享 users 表、账号、会话或 SSO；两站分别注册和登录。部署时使用不同主机名（可为不同子域名），不要只依赖端口或路径分站；Cookie 不按端口隔离。两站各自配置独立 Origin 与 CSRF 防护，保持前端同源访问各自后端，不使用通配 CORS；数据库凭据仅保存在服务端，并按各自实际业务需要授予最小库／表权限。
+
+启动前会核对当前命名空间内可见的既有表结构、键、约束、触发器与入站外键，冲突时在首条建表语句之前拒绝；不会改造或接管 FF14WEB 的 users 表。元数据检查不是无条件的数据库安全隔离证明：MySQL 的信息模式受检查账号权限限制，[查看触发器元数据需要该表的 TRIGGER 权限](https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/information-schema-triggers-table.html)。共库上线前，必须由可见完整拓扑的数据库管理员审计，确保 Collector 表没有触发器、没有来自其他站点的入站外键，也没有跨命名空间的外键；运行期间不得另行添加这些关联。不要为让检查“看得见”而给应用账号扩大另一站点的业务权限，也不要直接在业务库运行 FF14WEB 的完整初始化脚本。
 
 ### 本机已配置的开发实例
 
@@ -46,19 +61,21 @@
 
 设置 DATABASE_CLIENT=sqlite、DATABASE_PATH=./data/eorzea.sqlite 可继续使用 SQLite 后端。支持内置 SQLite 的 Node 优先使用原生实现，Node 12 使用无需编译的 sql.js；数据库文件格式仍为 SQLite，目录与档案格式保持兼容。SQLite 文件模式只允许一个应用／运维进程同时打开同一文件，事务提交后持久化并保留回滚语义；MySQL 不受此单实例限制。切换后端不会自动搬运另一数据库中的账号和会话；已有收藏可通过网站的 JSON 导出／导入迁移，原 SQLite 文件不会被删除。需要保留整个账号数据库时，应先停写并备份，再按对应表结构迁移。
 
-SQLite 备份前先停止使用同一数据库文件的应用，再执行 npm run db:backup。遇到数据库锁或未完成的 WAL／journal 时，先确认原进程已停止并使用原 SQLite 环境完成恢复与检查；不要直接删除数据库旁的日志文件。MySQL 请用官方客户端建立登录配置后生成一致性备份，避免把密码放进命令行：
+SQLite 备份前先停止使用同一数据库文件的应用，再执行 npm run db:backup。遇到数据库锁或未完成的 WAL／journal 时，先确认原进程已停止并使用原 SQLite 环境完成恢复与检查；不要直接删除数据库旁的日志文件。MySQL 请用官方客户端建立登录配置后生成一致性备份，避免把密码放进命令行。以下整库备份／恢复示例仅适用于本项目独占的 eorzea_archive 数据库；与 FF14WEB 共库时，须由管理员核对并显式选择本项目当前前缀的表单独备份和恢复，不要对共享库执行整库导入、覆盖恢复或手工全库迁移，以免影响另一站点的业务表：
 
     mysql_config_editor set --login-path=eorzea --host=127.0.0.1 --port=13306 --user=eorzea --password
     mysqldump --login-path=eorzea --single-transaction --no-tablespaces --set-gtid-purged=OFF --result-file=archive.sql eorzea_archive
 
-恢复示例：在 mysql --login-path=eorzea eorzea_archive 会话中执行 SOURCE /absolute/path/archive.sql;。恢复到空库时可能需要管理员临时授予 DROP 权限。备份包含账号和会话，应妥善保管。MySQL 模式下 npm run db:backup 会明确提示使用 mysqldump，不会生成误导性的 SQLite 备份文件。
+独占库恢复示例：在 mysql --login-path=eorzea eorzea_archive 会话中执行 SOURCE /absolute/path/archive.sql;。不要将此整库备份导入 FF14WEB 共享库。恢复到空库时可能需要管理员临时授予 DROP 权限。备份包含账号和会话，应妥善保管。MySQL 模式下 npm run db:backup 会明确提示使用 mysqldump，不会生成误导性的 SQLite 备份文件。
+
+共库且前缀为 collector_ 时，本项目的八张表为 collector_schema_migrations、collector_users、collector_catalog_items、collector_catalog_metadata、collector_exchange_offers、collector_profiles、collector_collection_entries、collector_sessions；自定义前缀时相应替换。mysqldump 必须在数据库名后显式列出这八张表，不能使用整库导出或模糊通配。恢复前核对备份只包含这些表，且目标数据库与表前缀一致；不得导入或覆盖 FF14WEB 的 users、会话或其他业务表。
 
 ### 验证
 
     npm run check
     npm test
 
-默认运行 SQLite 回归；设置 MYSQL_TEST_URL 为一个预先创建的专用测试库连接 URL 后，npm test 同时执行真实 MySQL 存储与 HTTP 集成测试。不要指向生产库；测试会幂等导入图鉴并删除自己创建的测试用户，不会 DROP 或 TRUNCATE 表。
+默认运行 SQLite 回归；设置 MYSQL_TEST_URL 为一个预先创建、名称含 test 的专用测试库连接 URL 后，npm test 同时执行真实 MySQL 存储与 HTTP 集成测试；可用 MYSQL_TEST_TABLE_PREFIX 指定完整回归使用的表前缀。MYSQL_SHARED_TEST_URL 单独显式启用同库隔离测试，必须指向另建、名称含 test 的独立空测试库，不要复用生产库、实际 FF14WEB 数据库或 MYSQL_TEST_URL 的测试库。测试会写入测试数据；常规 MySQL 回归会幂等导入图鉴并删除自己创建的测试用户，不会 DROP 或 TRUNCATE 表；共享库测试只在开头确认完全空的专用库内建造测试表，结束后删除本轮自己创建的表，不会删除整个数据库。
 
 ## 已实现
 
@@ -139,7 +156,7 @@ API 未提供的说明或获取途径会明确显示缺失，肖像教材尤为�
 - catalog.json：3,414 个条目的结构化资料、完整 API 快照、兑换路径、版本、中文名依据和图片来源
 - assets/：本地游戏图片与背景
 - server.mjs / server/：同源静态服务、账号与收藏 API、SQLite / MySQL 存储
-- database/mysql/：MySQL 幂等建表迁移；database/migrations/：SQLite 迁移
+- database/mysql/：由应用展开表前缀的 MySQL 幂等建表迁移模板；database/migrations/：SQLite 迁移
 - .env.example：MySQL 连接和部署配置示例
 - scripts/sync-collect-catalog.mjs / sync-collect-assets.mjs：可重复的数据同步与本地图片校验
 - tests/：目录同步、双后端存储与真实 HTTP 集成测试

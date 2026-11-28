@@ -19,13 +19,15 @@ const copy = (value) => JSON.parse(JSON.stringify(value));
 async function fixture(t, kind) {
   const env = kind === "sqlite"
     ? { DATABASE_CLIENT: "sqlite", DATABASE_PATH: ":memory:" }
-    : { DATABASE_CLIENT: "mysql", MYSQL_URL: process.env.MYSQL_TEST_URL };
-  const store = await createStore(readDatabaseConfig({ root, env }));
+    : { DATABASE_CLIENT: "mysql", MYSQL_URL: process.env.MYSQL_TEST_URL, MYSQL_TABLE_PREFIX: process.env.MYSQL_TEST_TABLE_PREFIX || "" };
+  const config = readDatabaseConfig({ root, env });
+  if (kind === "mysql") assert.match(config.connection.database, /(?:^|[_-])test(?:[_-]|$)/i, "MYSQL_TEST_URL must name a dedicated test database.");
+  const store = await createStore(config);
   const users = new Set();
   t.after(async () => {
     try {
       for (const id of users) {
-        if (kind === "mysql") await store.pool.execute("DELETE FROM users WHERE id = ?", [id]);
+        if (kind === "mysql") await store.pool.execute("DELETE FROM " + store.table("users") + " WHERE id = ?", [id]);
         else store.db.prepare("DELETE FROM users WHERE id = ?").run(id);
       }
     } finally { await store.close(); }

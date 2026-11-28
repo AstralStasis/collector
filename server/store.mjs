@@ -1,7 +1,7 @@
 export async function createStore(config) {
   if (config.client === "mysql") {
     const { MySQLArchiveStore } = await import("./mysql-store.mjs");
-    const store = new MySQLArchiveStore(config.connection);
+    const store = new MySQLArchiveStore(config.connection, { tablePrefix: config.tablePrefix });
     try { await store.initialize(); return store; }
     catch (error) { await store.close(); throw error; }
   }
