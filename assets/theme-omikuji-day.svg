@@ -24,14 +24,14 @@
     <path d="M916 275h116l-13-22h-90l-13 22Z" fill="#bd8d59" stroke="#96764d" stroke-width="2"/>
     <circle cx="974" cy="288" r="3" fill="#80593a"/>
     <path d="M945 316h58m-58 16h44m-44 16h53" stroke="#9b7151" stroke-opacity=".55" stroke-width="2"/>
-    <text x="974" y="392" fill="#a04436" font-family="serif" font-size="31" text-anchor="middle">縁</text>
+    <text x="974" y="392" fill="#a04436" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif" font-size="31" text-anchor="middle">縁</text>
   </g>
   <g transform="rotate(8 1480 357)">
     <path d="M1420 269h120v166h-120z" fill="#e6cfaa" stroke="#98764f" stroke-width="2"/>
     <path d="M1420 269h120l-15-24h-90l-15 24Z" fill="#be8c59" stroke="#98764f" stroke-width="2"/>
     <circle cx="1480" cy="283" r="3" fill="#80593a"/>
     <path d="M1448 316h64m-64 17h51m-51 17h58" stroke="#9b7151" stroke-opacity=".55" stroke-width="2"/>
-    <text x="1480" y="399" fill="#a04436" font-family="serif" font-size="30" text-anchor="middle">福</text>
+    <text x="1480" y="399" fill="#a04436" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif" font-size="30" text-anchor="middle">福</text>
   </g>
   <g stroke="#b14b3d" stroke-linecap="round" stroke-linejoin="round" opacity=".82">
     <path d="M1420 228c48 22 93 50 134 95m-131-74c-26 8-43 20-56 40m129-4c19-1 34 2 48 10" stroke-width="2"/>

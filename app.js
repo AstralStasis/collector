@@ -79,7 +79,7 @@ const themeCopy = {
     title: "循星而行，<br><span>珍藏命运的回响。</span>",
     description: "翻开属于你的收藏之牌。<br>让每一份心愿，成为下一段旅途的指引。",
     discover: "翻开下一份珍藏",
-    caption: "THE MOON · 月下藏馆",
+    caption: "光之藏馆",
     fortuneLabel: "塔罗占卜"
   },
   day: {
@@ -87,7 +87,7 @@ const themeCopy = {
     title: "把旅途的好缘，<br><span>一件件结成珍藏。</span>",
     description: "拾一枚心愿，系一段缘。<br>在艾欧泽亚，遇见属于你的今日小吉。",
     discover: "寻一份今日良缘",
-    caption: "縁結び · 日和藏馆",
+    caption: "光之藏馆",
     fortuneLabel: "浅草御签"
   }
 };
@@ -514,7 +514,7 @@ function renderMain() {
   }
   const isOverview = view === "overview";
   const heading = isOverview
-    ? `<div class="welcome"><div><p>属于你的艾欧泽亚收藏手记</p><h2>你好，${esc(data.profile.name)} <span>✧</span></h2></div><div><span class="welcome-note">${data.profile.demo ? "正在浏览演示收藏" : "继续书写你的收藏故事"}</span><button class="secondary-btn" data-action="profile">${icon("folder")} 管理收藏档案</button></div></div><div class="hero-row"><section class="hero" aria-labelledby="hero-title"><div class="hero-content"><div class="eyebrow">${icon("sparkles")} <span data-theme-copy="eyebrow">${themeCopy[themeMode()].eyebrow}</span></div><h2 id="hero-title" data-theme-copy="title">${themeCopy[themeMode()].title}</h2><p data-theme-copy="description">${themeCopy[themeMode()].description}</p><div class="hero-actions"><button class="primary-btn" data-action="discover"><span data-theme-copy="discover">${themeCopy[themeMode()].discover}</span> ${icon("arrow")}</button><button class="secondary-btn fortune-entry" type="button" data-action="fortune">${icon("sparkles")}<span data-theme-copy="fortuneLabel">${themeCopy[themeMode()].fortuneLabel}</span></button></div></div><span class="hero-caption">${icon("compass")} <span data-theme-copy="caption">${themeCopy[themeMode()].caption}</span></span></section><section class="journey-card" aria-label="我的收藏旅程"><div class="section-title"><h2>我的收藏旅程</h2>${icon("trophy")}</div>${ring()}<div class="journey-stats">已点亮 <strong>${countOwned()}</strong> 件珍藏 <span> / </span>  ${catalog.length} 件</div><div class="journey-bottom"><span>${icon("feather")} 每一步，都算数</span><button data-action="navigate" data-view="progress">查看旅程 →</button></div></section></div>${stats()}`
+    ? `<div class="welcome"><div><p>属于你的艾欧泽亚收藏手记</p><h2>你好，${esc(data.profile.name)} <span>✧</span></h2></div><div><span class="welcome-note">${data.profile.demo ? "正在浏览演示收藏" : "继续书写你的收藏故事"}</span><button class="secondary-btn" data-action="profile">${icon("folder")} 管理收藏档案</button></div></div><div class="hero-row"><section class="hero" aria-labelledby="hero-title"><div class="hero-content"><div class="eyebrow">${icon("sparkles")} <span data-theme-copy="eyebrow">${themeCopy[themeMode()].eyebrow}</span></div><h2 id="hero-title" data-theme-copy="title">${themeCopy[themeMode()].title}</h2><p data-theme-copy="description">${themeCopy[themeMode()].description}</p><div class="hero-actions"><button class="primary-btn" data-action="discover"><span data-theme-copy="discover">${themeCopy[themeMode()].discover}</span> ${icon("arrow")}</button><button class="secondary-btn fortune-entry" type="button" data-action="fortune">${icon("sparkles")}<span data-theme-copy="fortuneLabel">${themeCopy[themeMode()].fortuneLabel}</span></button></div></div><span class="hero-caption">${icon("compass")} <span data-theme-copy="caption">${themeCopy[themeMode()].caption}</span></span></section><section class="journey-card" aria-label="我的收藏旅程"><div class="section-title"><h2>我的收藏旅程</h2>${icon("trophy")}</div>${ring()}<div class="journey-stats">已点亮 <strong>${countOwned()}</strong> 件珍藏 <span> / </span>  ${catalog.length} 件</div><div class="journey-bottom"><button data-action="navigate" data-view="progress">查看旅程 →</button></div></section></div>${stats()}`
     : pageHeading();
   main.innerHTML =
     heading +

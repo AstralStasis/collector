@@ -11,7 +11,8 @@
   --mint: #79cab1;
   --purple: #ad9be4;
   --sidebar: 226px;
-  font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  font-family: var(--font-family);
   font-size: 14px;
 }
 * {
@@ -29,6 +30,11 @@ input,
 select,
 textarea {
   font: inherit;
+}
+kbd,
+code,
+pre {
+  font-family: var(--font-family);
 }
 button,
 a,
@@ -264,7 +270,7 @@ button {
   stroke-width: 1.1;
 }
 .brand h1 {
-  font-family: "Songti SC", "SimSun", serif;
+  font-family: var(--font-family);
   font-size: 23px;
   letter-spacing: 3px;
   margin: 0 0 4px;
@@ -525,7 +531,7 @@ button {
   border-radius: 50%;
   border: 1px solid #7b6a4b;
   background: radial-gradient(ellipse at 50% 120%, #b3a17c, #303f43 65%);
-  font-family: serif;
+  font-family: var(--font-family);
   display: grid;
   place-items: center;
   color: #f5e4bd;
@@ -642,7 +648,7 @@ button {
   width: 12px;
 }
 .hero h2 {
-  font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-family: var(--font-family);
   font-size: 30px;
   font-weight: 500;
   line-height: 1.65;
@@ -1406,7 +1412,7 @@ button {
   margin: 7px 0 20px;
 }
 .assistant-card h3 {
-  font-family: "Songti SC", "SimSun", serif;
+  font-family: var(--font-family);
   font-size: 20px;
   letter-spacing: 1.5px;
   font-weight: 400;
@@ -1554,7 +1560,7 @@ button {
   background: #353a34;
 }
 .rail-tip p {
-  font-family: "Songti SC", "SimSun", serif;
+  font-family: var(--font-family);
   color: #819088;
   font-size: 11px;
   line-height: 2.1;
@@ -1715,7 +1721,7 @@ button {
   width: 25px;
   flex-shrink: 0;
   color: #9f8d69;
-  font-family: serif;
+  font-family: var(--font-family);
   font-size: 22px;
 }
 .plan-image {
@@ -1852,7 +1858,7 @@ button {
   color: #8192a6;
 }
 .detail-content .description {
-  font-family: "Songti SC", "SimSun", serif;
+  font-family: var(--font-family);
   font-size: 14px;
   line-height: 1.9;
   color: #b3bcba;
@@ -2299,7 +2305,7 @@ button {
 }
 .recommendation-number {
   color: #95805b;
-  font-family: serif;
+  font-family: var(--font-family);
   font-size: 20px;
 }
 .recommendation-item img {
@@ -4459,6 +4465,18 @@ html[data-theme] .main .stat-top {
   font-size: var(--font-ui);
 }
 
+html[data-theme] .main .welcome > div:last-child {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+html[data-theme] .main .welcome-note {
+  margin-left: 0;
+}
+
 html[data-theme] .main :is(.welcome-note, .assistant-note, .wish-row strong,
   .assistant-card > .eyebrow, .rail-tip > .eyebrow, .card-foot > span) {
   font-size: var(--font-small);
@@ -4467,6 +4485,10 @@ html[data-theme] .main :is(.welcome-note, .assistant-note, .wish-row strong,
 
 html[data-theme] .main .hero-actions > button {
   min-height: 44px;
+}
+
+html[data-theme] .main .journey-bottom {
+  justify-content: flex-end;
 }
 
 html[data-theme] .main .ring-text > span {
@@ -4686,7 +4708,7 @@ html[data-theme] .fortune-modal .fortune-slip :is(span, strong) {
 }
 
 html[data-theme] .fortune-slip strong {
-  font: 500 clamp(1.375rem, calc(1.25rem + .4vw), 1.75rem)/1.6 "Songti SC", "SimSun", serif;
+  font: 500 clamp(1.375rem, calc(1.25rem + .4vw), 1.75rem)/1.6 var(--font-family);
   writing-mode: vertical-rl;
   letter-spacing: .22em;
   min-height: 100px;
@@ -4706,7 +4728,7 @@ html[data-theme] .fortune-modal .fortune-slip-knot {
   height: 32px;
   border: 1px solid #b36f5a;
   border-radius: 50%;
-  font-family: "Songti SC", "SimSun", serif;
+  font-family: var(--font-family);
 }
 
 html[data-theme] .fortune-tarot {
@@ -4723,7 +4745,7 @@ html[data-theme] .fortune-modal .fortune-tarot :is(span, strong, svg) {
 }
 
 html[data-theme] .fortune-tarot strong {
-  font-family: "Songti SC", "SimSun", serif;
+  font-family: var(--font-family);
   font-size: var(--font-section);
   letter-spacing: .12em;
 }
@@ -4792,6 +4814,18 @@ html[data-theme] .fortune-references a {
 }
 
 @media (max-width: 600px) {
+  html[data-theme] .main .stat-top {
+    display: grid;
+    grid-template-columns: 29px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  html[data-theme] .main .stat-top > span:last-child {
+    grid-column: 1 / -1;
+    margin-left: 0;
+    text-align: left;
+  }
+
   html[data-theme] .topbar .profile-button {
     width: 40px;
     padding: 3px;
