@@ -79,14 +79,16 @@ const themeCopy = {
     title: "循星而行，<br><span>珍藏命运的回响。</span>",
     description: "翻开属于你的收藏之牌。<br>让每一份心愿，成为下一段旅途的指引。",
     discover: "翻开下一份珍藏",
-    caption: "THE MOON · 月下藏馆"
+    caption: "THE MOON · 月下藏馆",
+    fortuneLabel: "塔罗占卜"
   },
   day: {
     eyebrow: "日和御签 · 今日のめぐり",
     title: "把旅途的好缘，<br><span>一件件结成珍藏。</span>",
     description: "拾一枚心愿，系一段缘。<br>在艾欧泽亚，遇见属于你的今日小吉。",
     discover: "寻一份今日良缘",
-    caption: "縁結び · 日和藏馆"
+    caption: "縁結び · 日和藏馆",
+    fortuneLabel: "浅草御签"
   }
 };
 function themeMode() {
@@ -512,7 +514,7 @@ function renderMain() {
   }
   const isOverview = view === "overview";
   const heading = isOverview
-    ? `<div class="welcome"><div><p>属于你的艾欧泽亚收藏手记</p><h2>你好，${esc(data.profile.name)} <span>✧</span></h2></div><div><span class="welcome-note">${data.profile.demo ? "正在浏览演示收藏" : "继续书写你的收藏故事"}</span><button class="secondary-btn" data-action="profile">${icon("folder")} 管理收藏档案</button></div></div><div class="hero-row"><section class="hero" aria-labelledby="hero-title"><div class="hero-content"><div class="eyebrow">${icon("sparkles")} <span data-theme-copy="eyebrow">${themeCopy[themeMode()].eyebrow}</span></div><h2 id="hero-title" data-theme-copy="title">${themeCopy[themeMode()].title}</h2><p data-theme-copy="description">${themeCopy[themeMode()].description}</p><button class="primary-btn" data-action="discover"><span data-theme-copy="discover">${themeCopy[themeMode()].discover}</span> ${icon("arrow")}</button></div><span class="hero-caption">${icon("compass")} <span data-theme-copy="caption">${themeCopy[themeMode()].caption}</span></span></section><section class="journey-card" aria-label="我的收藏旅程"><div class="section-title"><h2>我的收藏旅程</h2>${icon("trophy")}</div>${ring()}<div class="journey-stats">已点亮 <strong>${countOwned()}</strong> 件珍藏 <span> / </span>  ${catalog.length} 件</div><div class="journey-bottom"><span>${icon("feather")} 每一步，都算数</span><button data-action="navigate" data-view="progress">查看旅程 →</button></div></section></div>${stats()}`
+    ? `<div class="welcome"><div><p>属于你的艾欧泽亚收藏手记</p><h2>你好，${esc(data.profile.name)} <span>✧</span></h2></div><div><span class="welcome-note">${data.profile.demo ? "正在浏览演示收藏" : "继续书写你的收藏故事"}</span><button class="secondary-btn" data-action="profile">${icon("folder")} 管理收藏档案</button></div></div><div class="hero-row"><section class="hero" aria-labelledby="hero-title"><div class="hero-content"><div class="eyebrow">${icon("sparkles")} <span data-theme-copy="eyebrow">${themeCopy[themeMode()].eyebrow}</span></div><h2 id="hero-title" data-theme-copy="title">${themeCopy[themeMode()].title}</h2><p data-theme-copy="description">${themeCopy[themeMode()].description}</p><div class="hero-actions"><button class="primary-btn" data-action="discover"><span data-theme-copy="discover">${themeCopy[themeMode()].discover}</span> ${icon("arrow")}</button><button class="secondary-btn fortune-entry" type="button" data-action="fortune">${icon("sparkles")}<span data-theme-copy="fortuneLabel">${themeCopy[themeMode()].fortuneLabel}</span></button></div></div><span class="hero-caption">${icon("compass")} <span data-theme-copy="caption">${themeCopy[themeMode()].caption}</span></span></section><section class="journey-card" aria-label="我的收藏旅程"><div class="section-title"><h2>我的收藏旅程</h2>${icon("trophy")}</div>${ring()}<div class="journey-stats">已点亮 <strong>${countOwned()}</strong> 件珍藏 <span> / </span>  ${catalog.length} 件</div><div class="journey-bottom"><span>${icon("feather")} 每一步，都算数</span><button data-action="navigate" data-view="progress">查看旅程 →</button></div></section></div>${stats()}`
     : pageHeading();
   main.innerHTML =
     heading +
@@ -617,7 +619,7 @@ function card(x, index) {
   const isOwned = ownedKeys.has(x.key),
     isWish = wishlistKeys.has(x.key);
   const color = itemColor(x);
-  return `<article class="collectible" style="--item-color:${color};animation-delay:${Math.min(index, 9) * 25}ms"><button class="card-heart ${isWish ? "selected" : ""}" data-action="wish-toggle" data-key="${esc(x.key)}" aria-label="${isWish ? "从心愿单移除" : "加入心愿单"}${esc(x.name)}" aria-pressed="${isWish}">${icon("heart")}</button><button class="card-open" data-action="detail" data-key="${esc(x.key)}" aria-label="查看${esc(x.name)}详情"><div class="card-art ${["relics", "ultimates", "tools", "bardings", "cards", "facewear", "fashions", "frames"].includes(x.category) ? "equipment-art" : x.category === "orchestrions" ? "music-art" : x.category === "emotes" ? "emote-art" : ""}"><span class="card-badge ${isOwned ? "owned" : ""}">${isOwned ? icon("check") + " 已收藏" : "PATCH " + x.patch}</span><img src="${esc(x.image)}" alt="${esc(x.name)}" loading="lazy" width="192" height="192"></div><div class="card-info"><h3>${esc(x.name)}</h3><span class="english">${x.name === x.english ? (optional(x.collect, entry => entry.data) ? "API 名称" : "原始名称") : esc(x.english)}</span>${x.series ? `<div class="equipment-tags"><span>${esc(itemJobs(x).join(" / "))}</span><span>${esc(x.series)}</span></div>` : ""}<div class="card-source"><span>${icon(x.sourceType === "商城特典" ? "star" : x.sourceType === "金碟游乐场" ? "trophy" : "compass")} ${esc(x.sourceType)}</span><span>${categories[x.category].name}</span></div></div></button><div class="card-foot"><button class="owned-btn ${isOwned ? "is-owned" : ""}" data-action="owned-toggle" data-key="${esc(x.key)}" aria-pressed="${isOwned}" aria-label="${isOwned ? "取消收藏" : "标记已收藏"}${esc(x.name)}">${icon(isOwned ? "checkcircle" : "circle")} ${isOwned ? "已收入藏馆" : "标记已收藏"}</button><span>NO. ${String(x.id).padStart(3, "0")}</span></div></article>`;
+  return `<article class="collectible" style="--item-color:${color};animation-delay:${Math.min(index, 9) * 25}ms"><button class="card-heart ${isWish ? "selected" : ""}" data-action="wish-toggle" data-key="${esc(x.key)}" aria-label="${isWish ? "从心愿单移除" : "加入心愿单"}${esc(x.name)}" aria-pressed="${isWish}">${icon("heart")}</button><button class="card-open" data-action="detail" data-key="${esc(x.key)}" aria-label="查看${esc(x.name)}详情"><div class="card-art ${["relics", "ultimates", "tools", "bardings", "cards", "facewear", "fashions", "frames"].includes(x.category) ? "equipment-art" : x.category === "orchestrions" ? "music-art" : x.category === "emotes" ? "emote-art" : ""}"><div class="card-labels"><span class="card-badge">PATCH ${esc(x.patch)}</span><span class="card-type">${esc(categories[x.category].name)}</span>${isOwned ? `<span class="card-owned-indicator">${icon("check")} 已收藏</span>` : ""}</div><img src="${esc(x.image)}" alt="${esc(x.name)}" loading="lazy" width="192" height="192"></div><div class="card-info"><h3>${esc(x.name)}</h3><span class="english">${x.name === x.english ? (optional(x.collect, entry => entry.data) ? "API 名称" : "原始名称") : esc(x.english)}</span>${x.series ? `<div class="equipment-tags"><span>${esc(itemJobs(x).join(" / "))}</span><span>${esc(x.series)}</span></div>` : ""}<div class="card-source"><span>${icon(x.sourceType === "商城特典" ? "star" : x.sourceType === "金碟游乐场" ? "trophy" : "compass")} ${esc(x.sourceType)}</span></div></div></button><div class="card-foot"><button class="owned-btn ${isOwned ? "is-owned" : ""}" data-action="owned-toggle" data-key="${esc(x.key)}" aria-pressed="${isOwned}" aria-label="${isOwned ? "取消收藏" : "标记已收藏"}${esc(x.name)}">${icon(isOwned ? "checkcircle" : "circle")} ${isOwned ? "已收入藏馆" : "标记已收藏"}</button><span>NO. ${String(x.id).padStart(3, "0")}</span></div></article>`;
 }
 function emptyState(title, text, act, label) {
   return `<div class="empty-state">${icon("compass")}<h3>${title}</h3><p>${text}</p><button class="secondary-btn" data-action="${act}">${label} ${icon("arrow")}</button></div>`;
@@ -721,6 +723,7 @@ function showModal(content, type, extra = "", remember = true) {
 function closeModal(restore = true) {
   activeModal = null;
   modalKey = null;
+  fortuneState = null;
   generated = [];
   $("#modal-root").innerHTML = "";
   document.body.classList.remove("body-modal");
@@ -806,6 +809,10 @@ function openAbout() {
 // Newest website changes first; these announcements are shared by every archive.
 const siteAnnouncements = [
   {
+    date: "2026-11-29", title: "御签与塔罗灵感上线",
+    text: "首页新增随日夜主题变化的御签与塔罗入口，提供原创签语和反思提示；统一界面字号、顶栏控件与卡片标签，藏品类型紧随版本显示。抽取仅在本机进行，不改动收藏档案。",
+  },
+  {
     date: "2026-11-29", title: "日夜双主题上线",
     text: "日间是和纸、朱印与御签意象的日式占卜风格，夜间是星月、金线与牌面的西方塔罗风格，并加入轻量繁星动效。文字会随屏幕宽度自适应，系统减少动态时停止装饰动画。可在顶栏随时切换，浏览器会记住选择；主题仅改变界面，不影响账号、收藏或收集计划。",
   },
@@ -840,6 +847,94 @@ function openAnnouncements() {
     "announcements",
   );
 }
+// Original reflection prompts; cultural references are linked in the modal.
+const omikujiGrades = [
+  { label: "大吉", weight: 17, message: "好缘正在途中，给期待留一个位置。", hint: "挑一件最想拥有的珍藏，认真走出第一步。" },
+  { label: "吉", weight: 35, message: "平常的一步，也能通向值得纪念的风景。", hint: "从已经解锁的目标开始，按自己的节奏前进。" },
+  { label: "半吉", weight: 5, message: "一半是机缘，一半是耐心。", hint: "先完成手边的一项准备，让愿望慢慢落地。" },
+  { label: "小吉", weight: 4, message: "小小的欢喜，也值得被好好收藏。", hint: "给自己定一个轻巧的目标，完成后就歇一歇。" },
+  { label: "末小吉", weight: 3, message: "迟来的花也有自己的花期。", hint: "暂时放下比较，把长线心愿分成几个小步骤。" },
+  { label: "末吉", weight: 6, message: "旅途未到终章，好消息不必急着抵达。", hint: "核对一次条件或资料，为下一段旅途做好准备。" },
+  { label: "凶", weight: 30, message: "先停一停，照顾自己也是向前。", hint: "今天可以休息、整理心愿，或换一个更轻松的目标。" }
+];
+const tarotArcana = [
+  { number: 0, name: "愚者", keyword: "启程", upright: "带着好奇出发，允许自己从一小步开始。", reversed: "出发前再核对一次条件，给冲动留一点缓冲。" },
+  { number: 1, name: "魔术师", keyword: "行动", upright: "你已有一些工具，试着把想法变成一次行动。", reversed: "少开几个新目标，把手边的资源用在最重要的一件事上。" },
+  { number: 2, name: "女祭司", keyword: "倾听", upright: "给自己片刻安静，辨认真正喜欢的事物。", reversed: "若信息仍不清楚，先查证，再决定下一步。" },
+  { number: 3, name: "皇后", keyword: "滋养", upright: "留意旅途中的美，也给热爱一点耐心。", reversed: "别让追逐目标挤掉休息，先照顾自己的状态。" },
+  { number: 4, name: "皇帝", keyword: "秩序", upright: "把愿望整理成清单，稳稳推进一个小目标。", reversed: "计划可以调整，不必为了完成清单勉强自己。" },
+  { number: 5, name: "教皇", keyword: "学习", upright: "向可靠的资料与有经验的伙伴请教。", reversed: "别只沿用习惯，找一条更适合自己的路径。" },
+  { number: 6, name: "恋人", keyword: "选择", upright: "选一件真正喜欢的珍藏，让心意成为方向。", reversed: "面对犹豫时，先分清自己的愿望与别人的期待。" },
+  { number: 7, name: "战车", keyword: "专注", upright: "认准一个方向，把力气放在当下这一步。", reversed: "如果节奏失控，就放慢速度，重新安排优先级。" },
+  { number: 8, name: "力量", keyword: "温柔", upright: "耐心与温柔，也是一种长久的力量。", reversed: "觉得疲惫时不必证明自己，允许今天少做一点。" },
+  { number: 9, name: "隐者", keyword: "沉淀", upright: "留一点独处时间，回看哪些旅程最让你满足。", reversed: "需要帮助时可以开口，独自思考不等于独自承担。" },
+  { number: 10, name: "命运之轮", keyword: "变化", upright: "变化是旅途的一部分，为计划留一些弹性。", reversed: "遇到反复时，先把注意力放回能掌握的事情。" },
+  { number: 11, name: "正义", keyword: "平衡", upright: "核实条件，权衡投入，再作一个踏实的决定。", reversed: "暂停苛责自己，用一致的尺度看待每一次努力。" },
+  { number: 12, name: "倒吊人", keyword: "换位", upright: "换一个角度，也许能看见新的路径。", reversed: "等待若已变成消耗，可以重新选择今天的目标。" },
+  { number: 13, name: "死神", keyword: "更新", upright: "为一个阶段收尾，给新的兴趣腾出空间。", reversed: "不必急着割舍，先辨认哪些执念已经不再合适。" },
+  { number: 14, name: "节制", keyword: "调和", upright: "把热爱与休息调成适合自己的节奏。", reversed: "若安排过满，删去一个目标，让今天轻松一些。" },
+  { number: 15, name: "恶魔", keyword: "觉察", upright: "看看是什么让你停不下来，选择权仍在自己手里。", reversed: "放下一点比较，允许自己不追逐所有东西。" },
+  { number: 16, name: "高塔", keyword: "重整", upright: "计划有变时，先稳住自己，再慢慢重新整理。", reversed: "发现不适合的安排，可以在疲惫前主动调整。" },
+  { number: 17, name: "星星", keyword: "希望", upright: "让一个小愿望照亮今天，不必立刻抵达终点。", reversed: "暂时看不到进展时，回望已经走过的路。" },
+  { number: 18, name: "月亮", keyword: "辨认", upright: "留心模糊的信息，给感受与事实各自的位置。", reversed: "把担心写清楚，再逐一核对，不用急着下结论。" },
+  { number: 19, name: "太阳", keyword: "喜悦", upright: "认真庆祝一件小小的完成，与伙伴分享快乐。", reversed: "不必让每一天都精彩，普通的满足同样珍贵。" },
+  { number: 20, name: "审判", keyword: "回望", upright: "回顾一路的选择，给下一段旅途一个清晰的起点。", reversed: "少一点自我评判，把经验变成下一次的提醒。" },
+  { number: 21, name: "世界", keyword: "圆满", upright: "为一个阶段画上句点，珍惜已经拥有的风景。", reversed: "完成不需要完美，先认可此刻真实的进展。" }
+];
+let fortuneState = null;
+function fortuneIndex(size) {
+  if (!Number.isInteger(size) || size < 1 || size > 65536) throw new RangeError("Invalid fortune pool size");
+  if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+    try {
+      const value = new Uint32Array(1), ceiling = Math.floor(4294967296 / size) * size;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        window.crypto.getRandomValues(value);
+        if (value[0] < ceiling) return value[0] % size;
+      }
+    } catch (_) { /* Local entertainment remains available without Web Crypto. */ }
+  }
+  const random = Math.random();
+  return Number.isFinite(random) && random >= 0 && random < 1 ? Math.floor(random * size) : 0;
+}
+function createFortune(mode) {
+  if (mode === "day") {
+    let pick = fortuneIndex(100);
+    for (const grade of omikujiGrades) {
+      if (pick < grade.weight) return { mode, label: grade.label, message: grade.message, hint: grade.hint };
+      pick -= grade.weight;
+    }
+  } else if (mode === "night") {
+    const card = tarotArcana[fortuneIndex(tarotArcana.length)], orientation = fortuneIndex(2) === 0 ? "upright" : "reversed";
+    return { mode, number: card.number, name: card.name, keyword: card.keyword, orientation, message: card[orientation] };
+  }
+  throw new RangeError("Invalid fortune mode");
+}
+function openFortune() {
+  fortuneState = { mode: themeMode(), result: null };
+  renderFortune();
+}
+function drawFortune() {
+  if (activeModal !== "fortune" || !fortuneState) return;
+  fortuneState.result = createFortune(fortuneState.mode);
+  renderFortune();
+}
+function renderFortune() {
+  if (!fortuneState) return;
+  const mode = fortuneState.mode, day = mode === "day", result = fortuneState.result;
+  const roman = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
+  const symbols = ["feather", "sparkles", "moon", "heart", "trophy", "book", "heart", "compass", "star", "feather", "refresh", "sword", "clock", "feather", "route", "lock", "sparkles", "star", "moon", "sun", "bell", "compass"];
+  const artwork = day
+    ? `<div class="fortune-slip" aria-hidden="true"><span class="fortune-seal">日和御签</span><strong>${result ? esc(result.label) : "结一份好缘"}</strong><span class="fortune-slip-knot">縁</span></div>`
+    : `<div class="fortune-tarot" aria-hidden="true"><span class="fortune-card-number">${result ? esc(roman[result.number]) : "✦"}</span><div class="fortune-card-symbol ${result && result.orientation === "reversed" ? "is-reversed" : ""}">${icon(result ? symbols[result.number] : "star")}</div><strong>${result ? esc(result.name) : "星月之间"}</strong><span>${result ? esc(result.orientation === "reversed" ? "逆位" : "正位") : "ARCANA"}</span></div>`;
+  const reading = result
+    ? `<div class="fortune-reading" aria-live="polite" aria-atomic="true"><span class="fortune-overline">${day ? "今日签语" : esc(result.keyword)}</span><h3>${day ? esc(result.label) : esc(result.name) + " · " + (result.orientation === "reversed" ? "逆位" : "正位")}</h3><p>${esc(result.message)}</p>${day ? `<p class="fortune-hint">${esc(result.hint)}</p>` : ""}</div>`
+    : `<div class="fortune-reading"><span class="fortune-overline">${day ? "ひとときの願い" : "A MOMENT FOR YOURSELF"}</span><h3>${day ? "静心片刻，抽一枚今日御签" : "为此刻的自己，翻开一张牌"}</h3><p>${day ? "想一件心愿，让这一枚签带来一点旅途灵感。" : "想一个值得思考的问题，从二十二张大阿卡纳中抽取一张。"}</p></div>`;
+  const references = day
+    ? `参考<a href="https://www.senso-ji.jp/faq/" target="_blank" rel="noopener noreferrer">浅草寺御签介绍</a>的观音百签传统；本站使用七档自定义模拟：大吉 17%、吉 35%、半吉 5%、小吉 4%、末小吉 3%、末吉 6%、凶 30%，不代表浅草寺实际签筒配比，不对应具体签号或签诗。签语与行动提示由本站原创。`
+    : `采用 Rider–Waite–Smith 的二十二张大阿卡纳次序（力量 VIII、正义 XI）；每张等概率，正逆位各半。牌面为本站绘制的符号示意，解读为本站原创。<a href="https://www.vam.ac.uk/articles/tarot-cards" target="_blank" rel="noopener noreferrer">V&amp;A 塔罗历史</a>与<a href="https://collections.vam.ac.uk/item/O1028247" target="_blank" rel="noopener noreferrer">RWS 馆藏记录</a>。`;
+  showModal(`<div class="simple-modal fortune-modal" data-fortune-mode="${mode}"><div class="eyebrow">${day ? "ASAKUSA · OMIKUJI" : "RIDER–WAITE–SMITH · MAJOR ARCANA"}</div><h2 id="modal-title">${day ? "浅草御签" : "塔罗占卜"}</h2><p class="fortune-intro">${day ? "一纸签语，给今天一点温柔的提醒。" : "一张牌，一个重新看待旅途的角度。"}</p><div class="fortune-stage">${artwork}${reading}</div><div class="fortune-actions"><button type="button" class="primary-btn" data-action="fortune-draw">${icon(result ? "refresh" : "sparkles")}${result ? "再抽一次" : day ? "抽一枚御签" : "翻开一张牌"}</button><button type="button" class="text-btn" data-action="close-modal">收好此刻的心意</button></div><p class="fortune-note">本机随机抽取，仅作文化体验与自我反思；不会改变游戏掉率，也不写入收藏档案。</p><details class="fortune-references"><summary>文化参考与抽取规则</summary><p>${references}</p></details></div>`, "fortune", "fortune-dialog");
+}
+
 function openPlanner() {
   preferenceDraft = {
     ...data.preferences,
@@ -936,6 +1031,8 @@ document.addEventListener("click", (event) => {
   if (a === "account-logout") { void logoutAccount(); return; }
   if (a === "about") return openAbout();
   if (a === "announcements") return openAnnouncements();
+  if (a === "fortune") return openFortune();
+  if (a === "fortune-draw" && activeModal === "fortune") return drawFortune();
   if (a === "close-modal") return closeModal();
   if (a === "open-menu") {
     $(".sidebar").classList.add("open");

@@ -349,7 +349,7 @@ function createAppBrowser(initialMode = "night") {
   }
   const buttons = [node("day-button", { action: "theme-change", theme: "day" }), node("night-button", { action: "theme-change", theme: "night" })];
   const copy = {};
-  for (const key of ["eyebrow", "title", "description", "discover", "caption", "unknown-copy"]) copy[key] = node("copy:" + key, { themeCopy: key });
+  for (const key of ["eyebrow", "title", "description", "discover", "caption", "fortuneLabel", "unknown-copy"]) copy[key] = node("copy:" + key, { themeCopy: key });
   const search = Object.assign(node("search"), { id: "global-search", value: "保留搜索词", selectionStart: 2, selectionEnd: 5, selectionDirection: "forward" });
   const protectedNodes = {};
   for (const selector of ["#app", "#main", "#catalog-section", "#modal-root"]) protectedNodes[selector] = node(selector);
