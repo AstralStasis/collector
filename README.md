@@ -19,6 +19,17 @@
 
 可通过 PORT、HOST 环境变量指定端口与绑定地址；默认只监听本机 127.0.0.1。
 
+### npm audit 与 Node 12 兼容边界
+
+安装输出中的 funding 是资助提示；vulnerabilities 是依赖审计结果，不等于应用启动失败。当前为兼容 Node 12.20.2 固定 mysql2@3.14.4，npm 官方审计会报告两项已知问题：
+
+- [GHSA-3f6p-5ww8-9rcr](https://github.com/advisories/GHSA-3f6p-5ww8-9rcr)：高危，恶意数据库端可要求切换为 mysql_clear_password，导致非 TLS 连接发送明文密码；上游从 3.22.0 修复。
+- [GHSA-rgwj-5xj2-c3m3](https://github.com/advisories/GHSA-rgwj-5xj2-c3m3)：中危，启用 MySQL 协议压缩时可能因恶意压缩包耗尽内存；上游从 3.23.1 修复。
+
+Collector 的连接池显式拒绝 mysql_clear_password 认证切换，并禁用 MySQL 协议压缩和 COMPRESS 协商；正常的 caching_sha2_password / mysql_native_password 认证继续使用驱动实现。远程数据库仍应启用 DB_SSL=true 并正确校验服务器证书。该防护仅覆盖通过本应用 MySQLArchiveStore 建立的连接，不会保护同进程其他代码自行创建的驱动连接。
+
+**这是应用侧缓解，不是上游依赖升级，npm audit 仍会显示上述两项。** 官方 mysql2@3.23.1 和 3.24.6 均含 Node 12 无法解析的可选链语法，尽管其包元数据仍声明 node >=8；已用 Node 12.20.2 的真实加载验证。不要直接运行 npm audit fix 或 npm audit fix --force，以免升级后无法启动，也不要使用 --no-audit 隐藏问题。需要使用官方已修补驱动并清除这两项审计告警时，须先迁移到受维护的 Node 运行时，再升级 mysql2 并完成 MySQL 8.0.24 与登录／收藏回归。
+
 ## 日夜双主题
 
 - 顶栏太阳／月亮按钮切换：日间采用和纸、朱印与御签的日式占卜视觉；夜间采用星月、金线与牌面的西方塔罗视觉。两套插画均随站点本地提供，不依赖第三方字体或图片服务。

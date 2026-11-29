@@ -31,8 +31,11 @@ export class MySQLArchiveStore {
     this.database = connection.database;
     this.tablePrefix = validateTablePrefix(tablePrefix);
     this.tables = collectorTableIdentifiers(this.tablePrefix);
-    // MySQL 8.0.24 has incomplete query-attribute support; keep prepared statements on the classic protocol.
-    this.pool = mysql.createPool({ ...connection, flags: "-CLIENT_QUERY_ATTRIBUTES", charset: "utf8mb4", namedPlaceholders: true, timezone: "+08:00", supportBigNumbers: true, waitForConnections: true, queueLimit: 100, multipleStatements: false, enableKeepAlive: true });
+    // Keep the classic MySQL 8.0.24 protocol and refuse optional compression or cleartext auth.
+    // These application guards mitigate the pinned Node 12 driver advisories; they do not replace an upstream upgrade.
+    this.pool = mysql.createPool({ ...connection, uri: undefined, flags: "-CLIENT_QUERY_ATTRIBUTES,-COMPRESS", compress: false, authSwitchHandler: undefined,
+      authPlugins: { mysql_clear_password: () => () => Promise.reject(new Error("Collector refuses mysql_clear_password authentication; use caching_sha2_password or mysql_native_password.")) },
+      charset: "utf8mb4", namedPlaceholders: true, timezone: "+08:00", supportBigNumbers: true, waitForConnections: true, queueLimit: 100, multipleStatements: false, enableKeepAlive: true });
   }
 
   table(base) {
