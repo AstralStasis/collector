@@ -630,8 +630,17 @@ test("fluid typography uses bounded rem and vw clamps across rendered app region
     "body copy must stay within a compact, readable rem range");
   assert(bounds["--font-metric"].min > bounds["--font-body"].max,
     "metrics need a distinct larger scale rather than inheriting body copy");
-  assert(bounds["--font-input"].min >= 1,
-    "inputs must remain at least 1rem to preserve mobile readability");
+  for (const token of ["--font-card", "--font-ui", "--font-small", "--font-input"]) {
+    assert.equal(cssDeclaration(scaleRule.declarations, token),
+      cssDeclaration(scaleRule.declarations, "--font-body"),
+      token + " must share the body size across controls and metadata");
+  }
+  const mobileScale = rules.find((rule) => rule.conditions.some((condition) =>
+    /max-width:\s*600px/.test(condition)) &&
+    cssDeclaration(rule.declarations, "--font-input") === "1rem");
+  assert(mobileScale, "mobile controls must remain 1rem without enlarging desktop theme buttons");
+  assert.equal(cssDeclaration(mobileScale.declarations, "--font-body"), "1rem");
+  assert.match(styleSource, /--font-family:\s*"SimSun",\s*"Songti SC"/);
 
   assert.match(appSource, /class="main"/);
   assert.match(appSource, /class="topbar"/);

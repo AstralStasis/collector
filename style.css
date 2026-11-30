@@ -11,9 +11,9 @@
   --mint: #79cab1;
   --purple: #ad9be4;
   --sidebar: 226px;
-  --font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-family: "SimSun", "Songti SC", "STSong", "Noto Serif CJK SC", serif;
   font-family: var(--font-family);
-  font-size: 14px;
+  font-size: var(--font-body);
 }
 * {
   box-sizing: border-box;
@@ -22,7 +22,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -127,10 +127,10 @@ button {
   color: var(--gold);
 }
 .boot-star {
-  font-size: 35px;
+  font-size: var(--font-body);
 }
 .eyebrow {
-  font-size: 10px;
+  font-size: var(--font-body);
   font-weight: 600;
   letter-spacing: 2px;
   color: var(--gold);
@@ -145,7 +145,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: var(--font-body);
   padding: 4px 8px;
   border-radius: 4px;
   border: 1px solid #544b37;
@@ -181,7 +181,7 @@ button {
   gap: 9px;
   padding: 11px 16px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--font-body);
   font-weight: 600;
   min-height: 40px;
 }
@@ -207,7 +207,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: var(--font-body);
   color: var(--muted);
   padding: 6px 0;
 }
@@ -225,14 +225,14 @@ button {
   gap: 12px;
 }
 .section-title h2 {
-  font-size: 17px;
+  font-size: var(--font-body);
   letter-spacing: 0.5px;
   margin: 0;
   font-weight: 600;
 }
 .small-caps {
   letter-spacing: 1.5px;
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #6e7d8e;
 }
 .hidden {
@@ -271,20 +271,20 @@ button {
 }
 .brand h1 {
   font-family: var(--font-family);
-  font-size: 23px;
+  font-size: var(--font-body);
   letter-spacing: 3px;
   margin: 0 0 4px;
   font-weight: 500;
   white-space: nowrap;
 }
 .brand small {
-  font-size: 8px;
+  font-size: var(--font-body);
   letter-spacing: 2px;
   color: var(--gold-dim);
 }
 .nav-label {
   color: #627183;
-  font-size: 9px;
+  font-size: var(--font-body);
   letter-spacing: 1.6px;
   padding: 0 14px;
   margin-bottom: 12px;
@@ -302,7 +302,7 @@ button {
   align-items: center;
   gap: 13px;
   color: #95a0ae;
-  font-size: 12px;
+  font-size: var(--font-body);
   border-radius: 6px;
   text-align: left;
   position: relative;
@@ -330,7 +330,7 @@ button {
 }
 .nav-count {
   margin-left: auto;
-  font-size: 10px;
+  font-size: var(--font-body);
   color: #5d6e80;
   min-width: 23px;
   text-align: center;
@@ -373,19 +373,19 @@ button {
 }
 .sidebar-note strong {
   display: block;
-  font-size: 12px;
+  font-size: var(--font-body);
   font-weight: 500;
   margin-bottom: 7px;
   color: #d3c6ad;
 }
 .sidebar-note p {
-  font-size: 10px;
+  font-size: var(--font-body);
   line-height: 1.9;
   color: #798493;
   margin: 0 0 10px;
 }
 .sidebar-note button {
-  font-size: 10px;
+  font-size: var(--font-body);
   color: var(--gold);
   display: flex;
   align-items: center;
@@ -395,7 +395,7 @@ button {
   width: 13px;
 }
 .save-status {
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #657588;
   display: flex;
   align-items: center;
@@ -415,7 +415,7 @@ button {
   align-items: center;
   gap: 9px;
   color: #788594;
-  font-size: 10px;
+  font-size: var(--font-body);
 }
 .sidebar-footer svg {
   width: 15px;
@@ -429,7 +429,7 @@ button {
 }
 .sidebar-footer span {
   margin-left: auto;
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #465466;
 }
 .app-shell {
@@ -449,7 +449,7 @@ button {
   display: flex;
   align-items: center;
   gap: 11px;
-  font-size: 11px;
+  font-size: var(--font-body);
   white-space: nowrap;
   color: #6f7d8e;
 }
@@ -488,14 +488,14 @@ button {
   background: none;
   min-width: 0;
   width: 100%;
-  font-size: 10px;
+  font-size: var(--font-body);
   color: var(--text);
 }
 .global-search input::placeholder {
   color: #6c798a;
 }
 .global-search kbd {
-  font: 9px inherit;
+  font: inherit;
   white-space: nowrap;
   padding: 2px 4px;
   color: #6a7787;
@@ -535,10 +535,10 @@ button {
   display: grid;
   place-items: center;
   color: #f5e4bd;
-  font-size: 17px;
+  font-size: var(--font-body);
 }
 .profile-button strong {
-  font-size: 11px;
+  font-size: var(--font-body);
   font-weight: 500;
   display: block;
   max-width: 125px;
@@ -548,7 +548,7 @@ button {
 }
 .profile-button small {
   display: block;
-  font-size: 8px;
+  font-size: var(--font-body);
   color: #7b8797;
   margin-top: 4px;
 }
@@ -573,12 +573,12 @@ button {
 }
 .welcome p {
   margin: 0 0 8px;
-  font-size: 10px;
+  font-size: var(--font-body);
   color: #8894a3;
   letter-spacing: 0.3px;
 }
 .welcome h2 {
-  font-size: 22px;
+  font-size: var(--font-body);
   font-weight: 500;
   letter-spacing: 1px;
   margin: 0;
@@ -587,7 +587,7 @@ button {
   color: var(--gold);
 }
 .welcome .secondary-btn {
-  font-size: 10px;
+  font-size: var(--font-body);
   padding: 8px 12px;
   min-height: 33px;
   background: #151e28;
@@ -597,7 +597,7 @@ button {
   width: 14px;
 }
 .welcome-note {
-  font-size: 10px;
+  font-size: var(--font-body);
   color: #68778a;
   margin-left: 12px;
 }
@@ -637,7 +637,7 @@ button {
 }
 .hero .eyebrow {
   color: #d7bf8f;
-  font-size: 8px;
+  font-size: var(--font-body);
   letter-spacing: 2.4px;
   display: flex;
   align-items: center;
@@ -649,7 +649,7 @@ button {
 }
 .hero h2 {
   font-family: var(--font-family);
-  font-size: 30px;
+  font-size: var(--font-body);
   font-weight: 500;
   line-height: 1.65;
   letter-spacing: 3px;
@@ -661,13 +661,13 @@ button {
 }
 .hero p {
   color: #9faeaf;
-  font-size: 10px;
+  font-size: var(--font-body);
   line-height: 1.8;
   margin: 0 0 18px;
 }
 .hero .primary-btn {
   padding: 8px 12px;
-  font-size: 10px;
+  font-size: var(--font-body);
   min-height: 33px;
 }
 .hero .primary-btn svg {
@@ -682,7 +682,7 @@ button {
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 8px;
+  font-size: var(--font-body);
   letter-spacing: 1px;
 }
 .hero-caption svg {
@@ -697,7 +697,7 @@ button {
   padding: 20px;
 }
 .journey-card .section-title h2 {
-  font-size: 12px;
+  font-size: var(--font-body);
   font-weight: 500;
   letter-spacing: 0.5px;
 }
@@ -735,18 +735,18 @@ button {
   text-align: center;
 }
 .ring-text strong {
-  font-size: 27px;
+  font-size: var(--font-body);
   font-weight: 500;
   color: #ede0c4;
 }
 .ring-text strong small {
-  font-size: 13px;
+  font-size: var(--font-body);
   color: var(--gold);
   margin-left: 1px;
 }
 .ring-text > span {
   display: block;
-  font-size: 8px;
+  font-size: var(--font-body);
   margin-top: 5px;
   color: #9a9b91;
   letter-spacing: 0.5px;
@@ -754,7 +754,7 @@ button {
 .journey-stats {
   text-align: center;
   color: #78858c;
-  font-size: 9px;
+  font-size: var(--font-body);
 }
 .journey-stats strong {
   color: #d3d4cc;
@@ -766,7 +766,7 @@ button {
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px solid #32372e;
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #8c968f;
 }
 .journey-bottom span:first-child {
@@ -780,7 +780,7 @@ button {
   color: var(--gold);
 }
 .journey-bottom button {
-  font-size: 9px;
+  font-size: var(--font-body);
   color: var(--gold);
   padding: 0;
 }
@@ -809,7 +809,7 @@ button {
   align-items: center;
   gap: 9px;
   color: #9ca6b4;
-  font-size: 10px;
+  font-size: var(--font-body);
 }
 .stat-icon {
   height: 29px;
@@ -826,24 +826,24 @@ button {
 }
 .stat-top > span:last-child {
   margin-left: auto;
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #647587;
 }
 .stat-number {
-  font-size: 25px;
+  font-size: var(--font-body);
   font-weight: 500;
   letter-spacing: 0.5px;
   margin: 10px 0 11px;
   color: #e6e9ed;
 }
 .stat-number small {
-  font-size: 12px;
+  font-size: var(--font-body);
   color: #5c6c7e;
   margin-left: 5px;
   font-weight: 400;
 }
 .stat-number > span {
-  font-size: 9px;
+  font-size: var(--font-body);
   float: right;
   margin-top: 11px;
   color: var(--accent);
@@ -884,7 +884,7 @@ button {
   height: 17px;
 }
 .catalog-subtitle {
-  font-size: 10px;
+  font-size: var(--font-body);
   color: #6f7f90;
   margin: 0 0 17px;
   line-height: 1.8;
@@ -902,11 +902,11 @@ button {
   position: relative;
   padding: 0 1px 12px;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--font-body);
   color: #7f8c9d;
 }
 .tab small {
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #526174;
   margin-left: 5px;
 }
@@ -944,7 +944,7 @@ button {
   gap: 5px;
   align-items: center;
   color: #7f8c9b;
-  font-size: 10px;
+  font-size: var(--font-body);
   border-radius: 4px;
   padding: 7px 9px;
   white-space: nowrap;
@@ -959,7 +959,7 @@ button {
   background: #27303c55;
 }
 .filter-chip small {
-  font-size: 9px;
+  font-size: var(--font-body);
   opacity: 0.7;
 }
 .filter-chip svg {
@@ -970,7 +970,7 @@ button {
   background: transparent;
   color: #8896a6;
   border: 0;
-  font-size: 9px;
+  font-size: var(--font-body);
   max-width: 112px;
   cursor: pointer;
   padding: 7px 0;
@@ -1021,7 +1021,7 @@ button {
   align-items: center;
   gap: 8px;
   color: #9ba7b5;
-  font-size: 10px;
+  font-size: var(--font-body);
 }
 .filter-panel select {
   background: #111a24;
@@ -1029,7 +1029,7 @@ button {
   border: 1px solid #34414f;
   border-radius: 4px;
   padding: 6px;
-  font-size: 10px;
+  font-size: var(--font-body);
   max-width: 160px;
 }
 .filter-panel .text-btn {
@@ -1135,7 +1135,7 @@ button {
   display: flex;
   gap: 3px;
   align-items: center;
-  font-size: 8px;
+  font-size: var(--font-body);
   color: #aab4c0;
   z-index: 1;
 }
@@ -1181,14 +1181,14 @@ button {
   border-top: 1px solid #2c364133;
 }
 .card-info h3 {
-  font-size: 12px;
+  font-size: var(--font-body);
   font-weight: 500;
   letter-spacing: 0.5px;
   margin: 0 0 5px;
   color: #e3e4e5;
 }
 .card-info .english {
-  font-size: 8px;
+  font-size: var(--font-body);
   letter-spacing: 0.15px;
   color: #6f7d90;
   display: block;
@@ -1203,7 +1203,7 @@ button {
   align-items: center;
   justify-content: space-between;
   color: #939b9f;
-  font-size: 8px;
+  font-size: var(--font-body);
   margin-top: 13px;
 }
 .card-source > span {
@@ -1219,7 +1219,7 @@ button {
 }
 .card-source > span:last-child {
   color: #647183;
-  font-size: 8px;
+  font-size: var(--font-body);
 }
 .card-foot {
   padding: 9px 13px;
@@ -1227,7 +1227,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 8px;
+  font-size: var(--font-body);
   color: #738396;
   gap: 4px;
 }
@@ -1235,7 +1235,7 @@ button {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 8px;
+  font-size: var(--font-body);
   padding: 0;
   color: #8798a8;
 }
@@ -1247,7 +1247,7 @@ button {
   color: #84bba6;
 }
 .card-foot > span {
-  font-size: 7px;
+  font-size: var(--font-body);
   color: #56687b;
   letter-spacing: 0.5px;
 }
@@ -1307,7 +1307,7 @@ button {
   border: 1px solid #2b3743;
   color: #8f9baa;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: var(--font-body);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1322,7 +1322,7 @@ button {
   border-color: #5b503d;
 }
 .catalog-end {
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #4e6175;
   text-align: center;
   margin: 24px 0 0;
@@ -1347,17 +1347,17 @@ button {
   margin-bottom: 10px;
 }
 .empty-state h3 {
-  font-size: 14px;
+  font-size: var(--font-body);
   font-weight: 500;
   color: #bdc6d2;
 }
 .empty-state p {
-  font-size: 11px;
+  font-size: var(--font-body);
   line-height: 1.8;
 }
 .empty-state .secondary-btn {
   margin-top: 10px;
-  font-size: 11px;
+  font-size: var(--font-body);
 }
 .right-rail {
   display: flex;
@@ -1387,7 +1387,7 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-body);
   color: #dfd0b0;
   font-weight: 500;
 }
@@ -1401,19 +1401,19 @@ button {
   color: #c9af79;
   background: #b8a16b10;
   padding: 2px 5px;
-  font-size: 7px;
+  font-size: var(--font-body);
   border-radius: 3px;
   letter-spacing: 0.4px;
 }
 .assistant-card > .eyebrow {
-  font-size: 7px;
+  font-size: var(--font-body);
   letter-spacing: 1.4px;
   color: #716c5d;
   margin: 7px 0 20px;
 }
 .assistant-card h3 {
   font-family: var(--font-family);
-  font-size: 20px;
+  font-size: var(--font-body);
   letter-spacing: 1.5px;
   font-weight: 400;
   line-height: 1.6;
@@ -1421,7 +1421,7 @@ button {
   color: #e1d7c0;
 }
 .assistant-card > p {
-  font-size: 10px;
+  font-size: var(--font-body);
   color: #929da5;
   line-height: 1.9;
   margin: 0 0 15px;
@@ -1433,7 +1433,7 @@ button {
   margin: 12px 0 20px;
 }
 .suggestion-tags button {
-  font-size: 8px;
+  font-size: var(--font-body);
   color: #a4a8a1;
   padding: 5px 7px;
   background: #d4bd8310;
@@ -1446,7 +1446,7 @@ button {
 }
 .assistant-card .primary-btn {
   width: 100%;
-  font-size: 11px;
+  font-size: var(--font-body);
   font-weight: 500;
   padding: 9px 10px;
   min-height: 36px;
@@ -1456,7 +1456,7 @@ button {
   height: 14px;
 }
 .assistant-note {
-  font-size: 8px;
+  font-size: var(--font-body);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1476,7 +1476,7 @@ button {
   padding: 18px 16px;
 }
 .rail-panel .section-title h2 {
-  font-size: 11px;
+  font-size: var(--font-body);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -1489,7 +1489,7 @@ button {
 }
 .rail-panel .section-title button {
   color: #7c8c9c;
-  font-size: 8px;
+  font-size: var(--font-body);
   padding: 0;
 }
 .rail-panel .section-title button:hover {
@@ -1527,13 +1527,13 @@ button {
   object-fit: contain;
 }
 .wish-row strong {
-  font-size: 10px;
+  font-size: var(--font-body);
   font-weight: 500;
   display: block;
   margin-bottom: 5px;
 }
 .wish-row small {
-  font-size: 8px;
+  font-size: var(--font-body);
   color: #728396;
 }
 .wish-row > svg {
@@ -1546,7 +1546,7 @@ button {
   padding: 16px 3px;
 }
 .rail-tip .eyebrow {
-  font-size: 7px;
+  font-size: var(--font-body);
   color: #6a6c5d;
   display: flex;
   align-items: center;
@@ -1562,13 +1562,13 @@ button {
 .rail-tip p {
   font-family: var(--font-family);
   color: #819088;
-  font-size: 11px;
+  font-size: var(--font-body);
   line-height: 2.1;
   letter-spacing: 0.6px;
   margin: 11px 0 7px;
 }
 .rail-tip small {
-  font-size: 8px;
+  font-size: var(--font-body);
   color: #536577;
 }
 .site-footer {
@@ -1580,7 +1580,7 @@ button {
   justify-content: space-between;
   gap: 12px;
   color: #526274;
-  font-size: 8px;
+  font-size: var(--font-body);
   line-height: 1.8;
 }
 .site-footer strong {
@@ -1604,18 +1604,18 @@ button {
   margin-bottom: 27px;
 }
 .page-heading .eyebrow {
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #9a8969;
   margin-bottom: 10px;
 }
 .page-heading h2 {
-  font-size: 25px;
+  font-size: var(--font-body);
   font-weight: 500;
   letter-spacing: 1px;
   margin: 0 0 12px;
 }
 .page-heading p {
-  font-size: 11px;
+  font-size: var(--font-body);
   color: #8392a3;
   line-height: 1.8;
 }
@@ -1626,7 +1626,7 @@ button {
   gap: 15px;
 }
 .page-heading .heading-row .primary-btn {
-  font-size: 11px;
+  font-size: var(--font-body);
 }
 .page-heading .heading-row .primary-btn svg {
   height: 15px;
@@ -1647,7 +1647,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 15px;
+  font-size: var(--font-body);
   font-weight: 500;
   margin: 0 0 22px;
 }
@@ -1655,10 +1655,10 @@ button {
   color: var(--accent);
 }
 .progress-category .big-number {
-  font-size: 34px;
+  font-size: var(--font-body);
 }
 .progress-category .big-number small {
-  font-size: 14px;
+  font-size: var(--font-body);
   color: #6f7d8d;
 }
 .progress-category .mini-track {
@@ -1666,7 +1666,7 @@ button {
   height: 5px;
 }
 .progress-category p {
-  font-size: 11px;
+  font-size: var(--font-body);
   color: #8f9da9;
   line-height: 1.8;
 }
@@ -1696,10 +1696,10 @@ button {
 .progress-summary h3 {
   margin: 0 0 9px;
   font-weight: 500;
-  font-size: 18px;
+  font-size: var(--font-body);
 }
 .progress-summary p {
-  font-size: 11px;
+  font-size: var(--font-body);
   color: #93a099;
   line-height: 1.9;
   margin: 0;
@@ -1722,7 +1722,7 @@ button {
   flex-shrink: 0;
   color: #9f8d69;
   font-family: var(--font-family);
-  font-size: 22px;
+  font-size: var(--font-body);
 }
 .plan-image {
   width: 76px;
@@ -1735,18 +1735,18 @@ button {
   flex: 1;
 }
 .plan-detail h3 {
-  font-size: 14px;
+  font-size: var(--font-body);
   margin: 0 0 7px;
   font-weight: 500;
 }
 .plan-detail p {
-  font-size: 11px;
+  font-size: var(--font-body);
   color: #8b99a9;
   margin: 0 0 8px;
   line-height: 1.8;
 }
 .plan-detail small {
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #66798b;
 }
 .plan-actions {
@@ -1755,7 +1755,7 @@ button {
   gap: 9px;
 }
 .plan-actions .secondary-btn {
-  font-size: 10px;
+  font-size: var(--font-body);
   padding: 8px 10px;
 }
 .plan-row.completed {
@@ -1765,7 +1765,7 @@ button {
   text-decoration: line-through;
 }
 .plan-help {
-  font-size: 10px;
+  font-size: var(--font-body);
   color: #829181;
   line-height: 1.9;
   margin: 22px 0;
@@ -1844,36 +1844,36 @@ button {
   padding: 25px 29px 28px;
 }
 .detail-content .tag {
-  font-size: 9px;
+  font-size: var(--font-body);
   padding: 3px 7px;
 }
 .detail-content h2 {
-  font-size: 25px;
+  font-size: var(--font-body);
   letter-spacing: 1px;
   font-weight: 500;
   margin: 12px 0 6px;
 }
 .detail-content .english {
-  font-size: 11px;
+  font-size: var(--font-body);
   color: #8192a6;
 }
 .detail-content .description {
   font-family: var(--font-family);
-  font-size: 14px;
+  font-size: var(--font-body);
   line-height: 1.9;
   color: #b3bcba;
   margin: 19px 0 23px;
 }
-.detail-canonical { color: #8192a6; font-size: 11px; margin-top: 10px; }
+.detail-canonical { color: #8192a6; font-size: var(--font-body); margin-top: 10px; }
 .detail-content .description, .api-text, .detail-quote { white-space: pre-line; overflow-wrap: anywhere; }
-.detail-quote { margin: 0 0 18px; padding: 10px 15px; border-left: 2px solid var(--gold); color: #aeb9c4; font-size: 12px; line-height: 1.9; }
-.detail-facts { margin: 0; font-size: 12px; }
+.detail-quote { margin: 0 0 18px; padding: 10px 15px; border-left: 2px solid var(--gold); color: #aeb9c4; font-size: var(--font-body); line-height: 1.9; }
+.detail-facts { margin: 0; font-size: var(--font-body); }
 .detail-facts > div { display: grid; grid-template-columns: minmax(78px, 28%) minmax(0, 1fr); gap: 10px; padding: 5px 0; }
 .detail-facts dt { color: #889bad; }
 .detail-facts dd { margin: 0; color: #c0c8d0; overflow-wrap: anywhere; white-space: pre-line; }
-.detail-raw { margin: 0 0 17px; color: #889bad; font-size: 11px; }
+.detail-raw { margin: 0 0 17px; color: #889bad; font-size: var(--font-body); }
 .detail-raw summary { cursor: pointer; }
-.detail-raw pre { max-height: 300px; overflow: auto; padding: 12px; background: #111c26; border: 1px solid #293847; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 10px; line-height: 1.7; }
+.detail-raw pre { max-height: 300px; overflow: auto; padding: 12px; background: #111c26; border: 1px solid #293847; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--font-body); line-height: 1.7; }
 .detail-source {
   border: 1px solid #36414c;
   background: #111c26;
@@ -1882,7 +1882,7 @@ button {
   margin-bottom: 17px;
 }
 .detail-source h3 {
-  font-size: 11px;
+  font-size: var(--font-body);
   color: var(--gold);
   display: flex;
   align-items: center;
@@ -1895,7 +1895,7 @@ button {
   height: 14px;
 }
 .detail-source p {
-  font-size: 12px;
+  font-size: var(--font-body);
   line-height: 1.9;
   margin: 0;
   color: #c0c8d0;
@@ -1904,14 +1904,14 @@ button {
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid #293847;
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #7e8fa0;
 }
 .detail-source summary {
   cursor: pointer;
 }
 .detail-source details p {
-  font-size: 10px;
+  font-size: var(--font-body);
   line-height: 1.8;
   color: #889bad;
   margin-top: 8px;
@@ -1920,7 +1920,7 @@ button {
   display: flex;
   align-items: center;
   gap: 15px;
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #7c8d9d;
   margin: 18px 0;
 }
@@ -1944,7 +1944,7 @@ button {
 .detail-actions .secondary-btn {
   flex: 1;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: var(--font-body);
   min-height: 37px;
   padding: 9px 11px;
 }
@@ -1953,7 +1953,7 @@ button {
   height: 14px;
 }
 .detail-note {
-  font-size: 9px;
+  font-size: var(--font-body);
   line-height: 1.8;
   color: #657b8d;
   margin: 17px 0 0;
@@ -1963,11 +1963,11 @@ button {
 }
 .simple-modal h2 {
   margin: 0 0 8px;
-  font-size: 22px;
+  font-size: var(--font-body);
   font-weight: 500;
 }
 .simple-modal > .muted {
-  font-size: 11px;
+  font-size: var(--font-body);
   line-height: 1.9;
   margin: 0 0 24px;
 }
@@ -1977,7 +1977,7 @@ button {
   margin: 17px 0;
 }
 .form-field label {
-  font-size: 11px;
+  font-size: var(--font-body);
   color: #b1becb;
 }
 .form-field input,
@@ -1989,10 +1989,10 @@ button {
   color: #d9e1e8;
   padding: 11px 12px;
   width: 100%;
-  font-size: 12px;
+  font-size: var(--font-body);
 }
 .form-field small {
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #708398;
 }
 .form-actions {
@@ -2004,7 +2004,7 @@ button {
 }
 .form-actions .primary-btn,
 .form-actions .secondary-btn {
-  font-size: 10px;
+  font-size: var(--font-body);
 }
 .data-actions {
   border-top: 1px solid #303c4a;
@@ -2012,13 +2012,13 @@ button {
   padding-top: 21px;
 }
 .data-actions h3 {
-  font-size: 12px;
+  font-size: var(--font-body);
   font-weight: 500;
   margin: 0 0 14px;
 }
 .data-actions > p {
   color: #8393a4;
-  font-size: 10px;
+  font-size: var(--font-body);
   line-height: 1.8;
 }
 .data-actions .form-actions {
@@ -2038,7 +2038,7 @@ button {
   gap: 10px;
   padding: 14px 0;
   border-bottom: 1px solid #2b3846;
-  font-size: 11px;
+  font-size: var(--font-body);
   line-height: 1.8;
 }
 .notice-entry > svg {
@@ -2049,12 +2049,12 @@ button {
 }
 .notice-entry small {
   display: block;
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #667d91;
   margin-top: 5px;
 }
 .about-copy p {
-  font-size: 11px;
+  font-size: var(--font-body);
   color: #92a3b4;
   line-height: 2;
 }
@@ -2064,7 +2064,7 @@ button {
   text-underline-offset: 3px;
 }
 .about-copy h3 {
-  font-size: 13px;
+  font-size: var(--font-body);
   font-weight: 500;
   margin-top: 22px;
 }
@@ -2080,7 +2080,7 @@ button {
   box-shadow: 0 8px 30px #0006;
   border-radius: 7px;
   color: #dfd0ad;
-  font-size: 11px;
+  font-size: var(--font-body);
   z-index: 100;
   opacity: 0;
   pointer-events: none;
@@ -2102,11 +2102,11 @@ button {
   padding: 15vh 24px;
 }
 .page-error h1 {
-  font-size: 22px;
+  font-size: var(--font-body);
   color: var(--gold);
 }
 .page-error p {
-  font-size: 12px;
+  font-size: var(--font-body);
   color: #97a6b3;
   line-height: 2;
 }
@@ -2118,7 +2118,7 @@ button {
   color: #cab68f;
 }
 .planner-label {
-  font-size: 11px;
+  font-size: var(--font-body);
   color: #c2c8c8;
   margin: 23px 0 12px;
 }
@@ -2136,7 +2136,7 @@ button {
   border: 1px solid #36424d;
   background: #101b25;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: var(--font-body);
   color: #90a0ad;
   cursor: pointer;
   transition: 0.2s;
@@ -2192,12 +2192,12 @@ button {
   width: 22px;
 }
 .style-choice strong {
-  font-size: 12px;
+  font-size: var(--font-body);
   font-weight: 500;
   color: #b5c0c7;
 }
 .style-choice small {
-  font-size: 9px;
+  font-size: var(--font-body);
   line-height: 1.8;
 }
 .choice-dot {
@@ -2228,7 +2228,7 @@ button {
   gap: 9px;
 }
 .budget-choices .choice-chip small {
-  font-size: 8px;
+  font-size: var(--font-body);
   color: #7d8b94;
   display: block;
   margin-top: 5px;
@@ -2238,7 +2238,7 @@ button {
   height: 18px;
 }
 .planner-budget-note {
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #6a8091;
   margin: 10px 0 20px;
   line-height: 1.8;
@@ -2249,7 +2249,7 @@ button {
   flex-wrap: wrap;
   border-top: 1px solid #303d49;
   padding-top: 18px;
-  font-size: 10px;
+  font-size: var(--font-body);
   color: #a5b0b5;
 }
 .planner-options label {
@@ -2272,7 +2272,7 @@ button {
   margin-top: 27px;
 }
 .planner-submit > span {
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #718896;
   display: flex;
   align-items: center;
@@ -2283,7 +2283,7 @@ button {
   width: 12px;
 }
 .planner-submit .primary-btn {
-  font-size: 11px;
+  font-size: var(--font-body);
   padding: 11px 14px;
 }
 .planner-submit .primary-btn svg {
@@ -2306,7 +2306,7 @@ button {
 .recommendation-number {
   color: #95805b;
   font-family: var(--font-family);
-  font-size: 20px;
+  font-size: var(--font-body);
 }
 .recommendation-item img {
   width: 68px;
@@ -2315,26 +2315,26 @@ button {
   flex-shrink: 0;
 }
 .recommendation-item h3 {
-  font-size: 13px;
+  font-size: var(--font-body);
   margin: 0 0 7px;
   font-weight: 500;
   color: #ddcda8;
 }
 .recommendation-item .tag {
-  font-size: 7px;
+  font-size: var(--font-body);
   padding: 2px 5px;
   vertical-align: middle;
   letter-spacing: 0;
   margin-left: 5px;
 }
 .recommendation-item p {
-  font-size: 10px;
+  font-size: var(--font-body);
   color: #a2afba;
   line-height: 1.9;
   margin: 0 0 5px;
 }
 .recommendation-item small {
-  font-size: 8px;
+  font-size: var(--font-body);
   color: #6b8193;
   line-height: 1.8;
 }
@@ -2342,7 +2342,7 @@ button {
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  font-size: 9px;
+  font-size: var(--font-body);
   color: #839186;
   line-height: 1.9;
   margin-top: 17px;
@@ -2355,14 +2355,14 @@ button {
 }
 @media (max-width: 600px) {
   .planner-label {
-    font-size: 10px;
+    font-size: var(--font-body);
     margin-top: 20px;
   }
   .choice-row {
     gap: 7px;
   }
   .choice-chip {
-    font-size: 9px;
+    font-size: var(--font-body);
     padding: 9px;
   }
   .choice-chip svg {
@@ -2376,10 +2376,10 @@ button {
     padding: 13px 10px 12px;
   }
   .style-choice strong {
-    font-size: 10px;
+    font-size: var(--font-body);
   }
   .style-choice small {
-    font-size: 8px;
+    font-size: var(--font-body);
     line-height: 1.8;
   }
   .style-choice .style-icon svg {
@@ -2398,14 +2398,14 @@ button {
   .budget-choices .choice-chip {
     padding: 10px 7px;
     gap: 7px;
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .budget-choices .choice-chip svg {
     width: 15px;
     height: 15px;
   }
   .planner-options {
-    font-size: 9px;
+    font-size: var(--font-body);
     gap: 13px;
   }
   .planner-submit {
@@ -2413,10 +2413,10 @@ button {
     margin-top: 24px;
   }
   .planner-submit > span {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .planner-submit .primary-btn {
-    font-size: 9px;
+    font-size: var(--font-body);
     padding: 10px;
   }
   .planner-submit .primary-btn svg {
@@ -2432,26 +2432,26 @@ button {
     height: 46px;
   }
   .recommendation-number {
-    font-size: 17px;
+    font-size: var(--font-body);
   }
   .recommendation-item h3 {
-    font-size: 11px;
+    font-size: var(--font-body);
     line-height: 1.7;
   }
   .recommendation-item p {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .recommendation-item small {
-    font-size: 7px;
+    font-size: var(--font-body);
   }
   .recommendation-item .tag {
-    font-size: 6px;
+    font-size: var(--font-body);
   }
   .planner-result-note {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .recommendation-modal > .muted {
-    font-size: 10px;
+    font-size: var(--font-body);
   }
 }
 
@@ -2460,20 +2460,20 @@ button {
 .sidebar > * { flex-shrink: 0; }
 .filter-panel { flex-wrap: wrap; }
 .catalog-update { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: -3px 0 20px; padding: 11px 12px; border: 1px solid #2b3a46; border-radius: 6px; background: #14212c; }
-.catalog-update > span { display: flex; align-items: center; gap: 7px; font-size: 10px; color: #91a5b3; }
+.catalog-update > span { display: flex; align-items: center; gap: 7px; font-size: var(--font-body); color: #91a5b3; }
 .catalog-update > span svg { width: 12px; height: 12px; color: #bdad89; }
-.catalog-update .text-btn { font-size: 10px; white-space: nowrap; }
+.catalog-update .text-btn { font-size: var(--font-body); white-space: nowrap; }
 .equipment-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 9px 0 0; }
-.equipment-tags span { font-size: 9px; line-height: 1.5; color: #a798bc; border: 1px solid #494052; background: #382b4638; padding: 2px 5px; border-radius: 3px; }
+.equipment-tags span { font-size: var(--font-body); line-height: 1.5; color: #a798bc; border: 1px solid #494052; background: #382b4638; padding: 2px 5px; border-radius: 3px; }
 .card-art.equipment-art { background: radial-gradient(ellipse, #65507833, transparent 70%); }
 .card-art.equipment-art img { width: 108px; height: 108px; object-fit: contain; filter: drop-shadow(0 9px 12px #07091099); }
 .detail-equipment-meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
 @media (max-width: 600px) {
   .catalog-update { align-items: flex-start; padding: 10px; }
-  .catalog-update > span { font-size: 9px; line-height: 1.7; }
-  .catalog-update .text-btn { font-size: 9px; }
+  .catalog-update > span { font-size: var(--font-body); line-height: 1.7; }
+  .catalog-update .text-btn { font-size: var(--font-body); }
   .filter-panel label { flex-wrap: wrap; }
-  .equipment-tags span { font-size: 8px; }
+  .equipment-tags span { font-size: var(--font-body); }
 }
 
 @keyframes appear {
@@ -2503,7 +2503,7 @@ button {
     min-height: 260px;
   }
   .hero h2 {
-    font-size: 34px;
+    font-size: var(--font-body);
   }
 }
 @media (max-width: 1250px) {
@@ -2519,10 +2519,10 @@ button {
     gap: 9px;
   }
   .brand h1 {
-    font-size: 21px;
+    font-size: var(--font-body);
   }
   .brand small {
-    font-size: 7px;
+    font-size: var(--font-body);
   }
   .brand-symbol,
   .brand-symbol svg {
@@ -2543,7 +2543,7 @@ button {
     gap: 18px;
   }
   .hero h2 {
-    font-size: 26px;
+    font-size: var(--font-body);
     letter-spacing: 1.7px;
   }
   .hero-content {
@@ -2591,28 +2591,28 @@ button {
   }
   .sort-select {
     max-width: 94px;
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .assistant-card {
     padding: 18px 15px;
   }
   .assistant-card h3 {
-    font-size: 18px;
+    font-size: var(--font-body);
   }
   .welcome-note {
     display: none;
   }
   .stat-top {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .stat-top > span:last-child {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .card-source {
-    font-size: 7px;
+    font-size: var(--font-body);
   }
   .card-source > span:last-child {
-    font-size: 7px;
+    font-size: var(--font-body);
   }
 }
 @media (max-width: 1080px) {
@@ -2636,13 +2636,13 @@ button {
     height: 170px;
   }
   .hero h2 {
-    font-size: 25px;
+    font-size: var(--font-body);
   }
   .hero-content {
     padding: 22px;
   }
   .hero p {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .journey-card {
     padding: 18px 14px;
@@ -2666,16 +2666,16 @@ button {
     display: none;
   }
   .stat-number {
-    font-size: 23px;
+    font-size: var(--font-body);
   }
   .stat-number small {
-    font-size: 10px;
+    font-size: var(--font-body);
   }
   .stat-card {
     padding: 12px;
   }
   .stat-number > span {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .filter-panel {
     flex-wrap: wrap;
@@ -2691,7 +2691,7 @@ button {
     width: 60px;
   }
   .plan-detail p {
-    font-size: 10px;
+    font-size: var(--font-body);
   }
   .plan-actions {
     flex-direction: column;
@@ -2724,18 +2724,18 @@ button {
     padding: 22px 19px;
   }
   .hero h2 {
-    font-size: 23px;
+    font-size: var(--font-body);
     letter-spacing: 1px;
   }
   .hero .eyebrow {
     letter-spacing: 1px;
-    font-size: 7px;
+    font-size: var(--font-body);
   }
   .hero-caption {
     display: none;
   }
   .welcome h2 {
-    font-size: 20px;
+    font-size: var(--font-body);
   }
   .main {
     padding: 23px 20px;
@@ -2762,7 +2762,7 @@ button {
     margin: 10px 0;
   }
   .stat-top {
-    font-size: 10px;
+    font-size: var(--font-body);
   }
   .site-footer {
     align-items: flex-start;
@@ -2778,7 +2778,7 @@ button {
     padding: 19px;
   }
   .progress-summary h3 {
-    font-size: 16px;
+    font-size: var(--font-body);
   }
   .progress-summary {
     padding: 20px;
@@ -2819,7 +2819,7 @@ button {
   }
   .breadcrumb {
     gap: 7px;
-    font-size: 10px;
+    font-size: var(--font-body);
     margin-right: auto;
   }
   .breadcrumb > svg {
@@ -2839,7 +2839,7 @@ button {
     padding: 7px 8px;
   }
   .global-search input {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .global-search kbd {
     display: none;
@@ -2850,7 +2850,7 @@ button {
   .profile-avatar {
     width: 29px;
     height: 29px;
-    font-size: 14px;
+    font-size: var(--font-body);
   }
   .main {
     padding: 22px 20px;
@@ -2859,14 +2859,14 @@ button {
     margin-bottom: 19px;
   }
   .welcome h2 {
-    font-size: 21px;
+    font-size: var(--font-body);
   }
   .hero-row {
     grid-template-columns: minmax(0, 1fr) 210px;
     gap: 14px;
   }
   .hero h2 {
-    font-size: 25px;
+    font-size: var(--font-body);
   }
   .hero-content {
     padding: 25px;
@@ -2875,10 +2875,10 @@ button {
     min-height: 243px;
   }
   .hero p {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .hero .eyebrow {
-    font-size: 7px;
+    font-size: var(--font-body);
     letter-spacing: 1.5px;
   }
   .card-art {
@@ -2889,25 +2889,25 @@ button {
     height: 161px;
   }
   .card-info h3 {
-    font-size: 12px;
+    font-size: var(--font-body);
   }
   .card-info .english {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .card-source {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .card-source > span:last-child {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .stat-top > span:last-child {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .stats-row {
     margin-bottom: 27px;
   }
   .stat-number > span {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .filters {
     margin-bottom: 15px;
@@ -2916,7 +2916,7 @@ button {
     gap: 13px;
   }
   .page-heading h2 {
-    font-size: 23px;
+    font-size: var(--font-body);
   }
   .plan-row {
     gap: 11px;
@@ -2924,19 +2924,19 @@ button {
   }
   .plan-num {
     width: 18px;
-    font-size: 19px;
+    font-size: var(--font-body);
   }
   .plan-detail h3 {
-    font-size: 12px;
+    font-size: var(--font-body);
   }
   .plan-detail p {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .plan-detail small {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .plan-actions .secondary-btn {
-    font-size: 9px;
+    font-size: var(--font-body);
     padding: 7px 8px;
   }
   .plan-image {
@@ -2944,10 +2944,10 @@ button {
     width: 54px;
   }
   .plan-help {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .site-footer {
-    font-size: 7px;
+    font-size: var(--font-body);
   }
   .modal-backdrop {
     padding: 18px;
@@ -2962,7 +2962,7 @@ button {
     max-width: 90px;
   }
   .progress-category p {
-    font-size: 10px;
+    font-size: var(--font-body);
   }
 }
 @media (max-width: 600px) {
@@ -2985,17 +2985,17 @@ button {
     padding: 24px;
   }
   .hero h2 {
-    font-size: 29px;
+    font-size: var(--font-body);
     letter-spacing: 2px;
   }
   .hero .eyebrow {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .hero p {
-    font-size: 10px;
+    font-size: var(--font-body);
   }
   .hero .primary-btn {
-    font-size: 10px;
+    font-size: var(--font-body);
   }
   .collection-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3017,13 +3017,13 @@ button {
     padding: 22px 18px 18px;
   }
   .welcome h2 {
-    font-size: 20px;
+    font-size: var(--font-body);
   }
   .welcome p {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .welcome .secondary-btn {
-    font-size: 9px;
+    font-size: var(--font-body);
     padding: 7px 9px;
     min-height: 32px;
   }
@@ -3039,14 +3039,14 @@ button {
     display: none;
   }
   .breadcrumb {
-    font-size: 11px;
+    font-size: var(--font-body);
   }
   .topbar {
     padding: 0 15px;
     gap: 6px;
   }
   .global-search input::placeholder {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .top-actions {
     gap: 8px;
@@ -3059,30 +3059,30 @@ button {
     height: 28px;
   }
   .catalog-section > .section-title h2 {
-    font-size: 16px;
+    font-size: var(--font-body);
   }
   .catalog-section > .section-title > .text-btn {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .catalog-subtitle {
-    font-size: 9px;
+    font-size: var(--font-body);
     margin-bottom: 18px;
   }
   .tabs {
     gap: 25px;
   }
   .tabs .tab {
-    font-size: 11px;
+    font-size: var(--font-body);
   }
   .tabs .tab small {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .filter-chip {
-    font-size: 9px;
+    font-size: var(--font-body);
     padding: 6px 7px;
   }
   .filter-chip small {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .filter-left {
     gap: 1px;
@@ -3092,7 +3092,7 @@ button {
   }
   .sort-select {
     max-width: 84px;
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .view-toggle {
     display: none;
@@ -3102,10 +3102,10 @@ button {
     padding: 12px 10px;
   }
   .filter-panel label {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .filter-panel select {
-    font-size: 9px;
+    font-size: var(--font-body);
     max-width: 120px;
   }
   .stat-card {
@@ -3116,7 +3116,7 @@ button {
     margin-bottom: 25px;
   }
   .stat-number {
-    font-size: 24px;
+    font-size: var(--font-body);
     margin: 10px 0 12px;
   }
   .stat-number > span {
@@ -3153,35 +3153,35 @@ button {
     height: 82px;
   }
   .progress-summary .ring-text strong {
-    font-size: 23px;
+    font-size: var(--font-body);
   }
   .progress-summary .ring-text > span {
-    font-size: 7px;
+    font-size: var(--font-body);
   }
   .progress-summary h3 {
-    font-size: 14px;
+    font-size: var(--font-body);
   }
   .progress-summary p {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .progress-category .big-number {
-    font-size: 29px;
+    font-size: var(--font-body);
   }
   .page-heading .heading-row {
     align-items: flex-start;
   }
   .page-heading .heading-row .primary-btn {
-    font-size: 9px;
+    font-size: var(--font-body);
     padding: 9px;
     min-height: 33px;
     white-space: nowrap;
   }
   .page-heading h2 {
-    font-size: 22px;
+    font-size: var(--font-body);
     margin-bottom: 9px;
   }
   .page-heading p {
-    font-size: 10px;
+    font-size: var(--font-body);
   }
   .plan-row {
     padding: 13px;
@@ -3189,7 +3189,7 @@ button {
     gap: 9px;
   }
   .plan-num {
-    font-size: 17px;
+    font-size: var(--font-body);
   }
   .plan-image {
     width: 47px;
@@ -3234,24 +3234,24 @@ button {
     padding: 22px;
   }
   .detail-content h2 {
-    font-size: 23px;
+    font-size: var(--font-body);
   }
   .detail-content .description {
-    font-size: 13px;
+    font-size: var(--font-body);
     margin: 17px 0;
   }
   .detail-source {
     padding: 14px;
   }
   .detail-source p {
-    font-size: 11px;
+    font-size: var(--font-body);
   }
   .detail-meta {
     flex-wrap: wrap;
     gap: 9px;
   }
   .detail-meta a {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .detail-actions {
     gap: 7px;
@@ -3259,7 +3259,7 @@ button {
   .detail-actions .primary-btn,
   .detail-actions .secondary-btn {
     padding: 9px;
-    font-size: 9px;
+    font-size: var(--font-body);
     min-width: calc(50% - 7px);
   }
   .detail-actions > .secondary-btn:last-child {
@@ -3269,21 +3269,21 @@ button {
     padding: 25px 22px;
   }
   .simple-modal h2 {
-    font-size: 20px;
+    font-size: var(--font-body);
   }
   .form-actions .primary-btn,
   .form-actions .secondary-btn {
-    font-size: 9px;
+    font-size: var(--font-body);
     padding: 9px 12px;
   }
   #toast {
-    font-size: 10px;
+    font-size: var(--font-body);
     bottom: 19px;
     min-width: 230px;
     text-align: center;
   }
   .card-foot .owned-btn {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
 }
 @media (max-width: 380px) {
@@ -3301,39 +3301,39 @@ button {
     padding-right: 14px;
   }
   .welcome h2 {
-    font-size: 18px;
+    font-size: var(--font-body);
   }
   .welcome .secondary-btn {
-    font-size: 8px;
+    font-size: var(--font-body);
     padding: 7px;
   }
   .hero-content {
     padding: 22px;
   }
   .hero h2 {
-    font-size: 26px;
+    font-size: var(--font-body);
   }
   .hero .eyebrow {
-    font-size: 7px;
+    font-size: var(--font-body);
   }
   .hero p {
-    font-size: 9px;
+    font-size: var(--font-body);
   }
   .hero {
     min-height: 244px;
   }
   .stat-top > span:last-child {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .stat-top {
-    font-size: 9px;
+    font-size: var(--font-body);
     gap: 7px;
   }
   .stat-card {
     padding: 12px;
   }
   .stat-number > span {
-    font-size: 8px;
+    font-size: var(--font-body);
   }
   .card-art {
     height: 150px;
@@ -3343,23 +3343,23 @@ button {
     height: 147px;
   }
   .card-info h3 {
-    font-size: 11px;
+    font-size: var(--font-body);
   }
   .card-source {
-    font-size: 7px;
+    font-size: var(--font-body);
   }
   .card-source > span:last-child {
-    font-size: 7px;
+    font-size: var(--font-body);
   }
   .tabs {
     gap: 19px;
   }
   .filter-chip {
-    font-size: 8px;
+    font-size: var(--font-body);
     padding: 6px 5px;
   }
   .filter-chip small {
-    font-size: 7px;
+    font-size: var(--font-body);
   }
   .sort-select {
     max-width: 75px;
@@ -3391,28 +3391,28 @@ button {
 
 /* Mind-map navigation and exchange routes */
 .nav-tree { color: var(--text-muted, #91a0ad); margin: 2px 0; }
-.nav-tree > summary { cursor: pointer; padding: 9px 12px; font-size: 11px; line-height: 1.5; }
+.nav-tree > summary { cursor: pointer; padding: 9px 12px; font-size: var(--font-body); line-height: 1.5; }
 .nav-tree > summary small { float: right; color: #c1ab7e; }
 .nav-tree.nested { margin-left: 12px; border-left: 1px solid #293541; }
-.nav-subitem { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; text-align: left; padding: 8px 12px 8px 23px; color: #9caab6; font-size: 10px; line-height: 1.5; border: 0; border-radius: 5px; background: transparent; cursor: pointer; }
+.nav-subitem { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; text-align: left; padding: 8px 12px 8px 23px; color: #9caab6; font-size: var(--font-body); line-height: 1.5; border: 0; border-radius: 5px; background: transparent; cursor: pointer; }
 .nav-subitem:hover, .nav-subitem.active { color: #dbc28f; background: #d7b77d12; }
 .nav-subitem small { flex: 0 0 auto; color: #7c8c99; }
 .exchange-panel { margin: 0 0 22px; padding: 16px; border: 1px solid #354250; border-radius: 7px; background: #14202a; }
-.exchange-panel strong { display: flex; align-items: center; gap: 8px; color: #cfb780; font-size: 13px; }
+.exchange-panel strong { display: flex; align-items: center; gap: 8px; color: #cfb780; font-size: var(--font-body); }
 .exchange-panel strong svg { width: 16px; height: 16px; }
-.exchange-panel p { margin: 8px 0 0; color: #99a9b7; font-size: 10px; line-height: 1.8; }
+.exchange-panel p { margin: 8px 0 0; color: #99a9b7; font-size: var(--font-body); line-height: 1.8; }
 .exchange-panel .exchange-options { margin: 12px 0 0; padding: 0; background: transparent; border: 0; }
 @media (max-width: 600px) { .exchange-panel { padding: 12px; } .exchange-options select { max-width: 150px; } }
 /* Database session controls */
 button.save-status { width:100%; text-align:left; background:transparent; border:0; cursor:pointer; line-height:1.7; }
 .save-status [data-sync-status] { min-width:0; white-space:normal; }
 .account-panel { margin-top:22px; padding-top:20px; border-top:1px solid #34414e; }
-.account-panel h3 { font-size:14px; margin:0 0 10px; }
-.account-panel > p { color:#9aaab8; font-size:11px; line-height:1.8; }
+.account-panel h3 { font-size: var(--font-body); margin:0 0 10px; }
+.account-panel > p { color:#9aaab8; font-size: var(--font-body); line-height:1.8; }
 .account-panel .sync-summary { color:#b9cdaa; margin:8px 0; }
 .account-panel .sync-error { color:#e6ab92; }
 .account-panel form { margin-top:16px; }
-.account-merge { display:flex; align-items:flex-start; gap:8px; color:#a9b8c6; font-size:11px; line-height:1.8; }
+.account-merge { display:flex; align-items:flex-start; gap:8px; color:#a9b8c6; font-size: var(--font-body); line-height:1.8; }
 .account-merge input { margin-top:4px; flex-shrink:0; }
 .account-panel .form-actions { flex-wrap:wrap; }
 .account-panel button:disabled { opacity:.55; cursor:wait; }
@@ -3576,7 +3576,7 @@ html[data-theme] .theme-choice {
   border-radius: 4px;
   background: transparent;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--font-body);
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -3683,7 +3683,7 @@ html[data-theme] .hero .hero-caption {
   border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--surface);
-  font-size: 9px;
+  font-size: var(--font-body);
 }
 
 html[data-theme="night"] .hero::after {
@@ -4041,18 +4041,18 @@ html[data-theme] ::-webkit-scrollbar-thumb {
 }
 
 
-/* Viewport-based type scale: 0.875rem body copy respects user text settings. */
+/* One Songti body/control size throughout all views; headings retain shared levels. */
 html[data-theme] {
   font-size: 100%;
-  --font-body: clamp(.875rem, calc(.875rem + .1vw), 1rem);
+  --font-body: clamp(.875rem, calc(.8125rem + .125vw), .9375rem);
   --font-section: clamp(1.125rem, calc(1.0625rem + .25vw), 1.375rem);
   --font-heading: clamp(1.375rem, calc(1.1875rem + .72vw), 2.125rem);
   --font-hero: clamp(1.5625rem, calc(1.375rem + 1.15vw), 2.625rem);
-  --font-card: clamp(.875rem, calc(.8125rem + .18vw), 1.0625rem);
+  --font-card: clamp(.875rem, calc(.8125rem + .125vw), .9375rem);
   --font-metric: clamp(1.75rem, calc(1.5rem + .8vw), 2.5rem);
-  --font-ui: clamp(.8125rem, calc(.75rem + .2vw), .9375rem);
-  --font-small: clamp(.75rem, calc(.71875rem + .15vw), .875rem);
-  --font-input: clamp(1rem, calc(.9375rem + .2vw), 1.125rem);
+  --font-ui: clamp(.875rem, calc(.8125rem + .125vw), .9375rem);
+  --font-small: clamp(.875rem, calc(.8125rem + .125vw), .9375rem);
+  --font-input: clamp(.875rem, calc(.8125rem + .125vw), .9375rem);
 }
 
 html[data-theme] body {
@@ -4456,8 +4456,8 @@ html[data-theme] :is(.detail-content, .simple-modal, .account-panel,
 
 /* Shared typography, aligned toolbar controls and local fortune experience. */
 html[data-theme] {
-  --font-card: clamp(.875rem, calc(.875rem + .1vw), 1rem);
-  --font-ui: clamp(.875rem, calc(.875rem + .1vw), 1rem);
+  --font-card: clamp(.875rem, calc(.8125rem + .125vw), .9375rem);
+  --font-ui: clamp(.875rem, calc(.8125rem + .125vw), .9375rem);
   --toolbar-height: 44px;
 }
 
@@ -4473,11 +4473,20 @@ html[data-theme] .main .welcome > div:last-child {
   gap: 8px;
 }
 
-html[data-theme] .main .welcome-note {
-  margin-left: 0;
+html[data-theme] .main .journey-bottom .welcome-note {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   max-width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
   font-size: clamp(.6875rem, calc(.6875rem + .05vw), .75rem);
   line-height: 1.45;
+  text-align: right;
   overflow-wrap: anywhere;
 }
 
@@ -4492,7 +4501,10 @@ html[data-theme] .main .hero-actions > button {
 }
 
 html[data-theme] .main .journey-bottom {
+  flex-direction: column;
+  align-items: flex-end;
   justify-content: flex-end;
+  gap: 6px;
 }
 
 html[data-theme] .main .ring-text > span {
@@ -4892,4 +4904,72 @@ html[data-theme] .fortune-references a {
     width: 40px;
     height: 40px;
   }
+}
+
+/* Shared copy covers exchange panels, filters, native options and account dialogs too. */
+html[data-theme] body,
+html[data-theme] :is(button, input, select, textarea, option, optgroup) {
+  font-family: var(--font-family);
+}
+html[data-theme] :is(select, option, optgroup, label, dt, dd),
+html[data-theme] .exchange-panel :is(strong, p),
+html[data-theme] .filter-panel :is(label, select, option, optgroup) {
+  font-size: var(--font-body);
+}
+html[data-theme] .sidebar .brand h1 { font-size: var(--font-section); }
+html[data-theme] .topbar .profile-button :is(strong, small) { line-height: 1.1; }
+html[data-theme] .topbar .global-search input,
+html[data-theme] .topbar .global-search input::placeholder {
+  font-size: var(--font-ui);
+  line-height: 1.3;
+}
+.card-name-row, .card-meta-row { min-width: 0; }
+.card-list-type, .card-list-patch { display: none; }
+html[data-theme] .main .list-mode .card-labels { display: none; }
+html[data-theme] .main .list-mode .card-info {
+  min-width: 0;
+  padding: 12px 14px;
+}
+.list-mode .card-name-row,
+.list-mode .card-meta-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+html[data-theme] .main .list-mode .card-name-row :is(h3, .english) {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--font-body);
+  line-height: 1.5;
+}
+.list-mode .card-meta-row { margin-top: 6px; }
+.list-mode :is(.card-list-type, .card-list-patch) { display: inline; }
+html[data-theme] .main .list-mode .card-meta-row :is(span, .card-source) {
+  font-size: var(--font-body);
+  line-height: 1.5;
+}
+html[data-theme] .main .list-mode .card-source { margin: 0; }
+html[data-theme] .main .list-mode .card-source > span { margin: 0; }
+html[data-theme] .main .list-mode .equipment-tags { margin: 0; }
+@media (max-width: 900px) {
+  html[data-theme] .main .list-mode .collectible { display: block; }
+  html[data-theme] .main .list-mode .card-open { width: 100%; }
+  html[data-theme] .main .list-mode .card-foot { width: 100%; padding: 0 12px 10px 124px; }
+}
+@media (max-width: 600px) {
+  html[data-theme] {
+    --font-body: 1rem;
+    --font-card: 1rem;
+    --font-ui: 1rem;
+    --font-small: 1rem;
+    --font-input: 1rem;
+  }
+  html[data-theme] .main .list-mode .card-art { width: 70px; flex-basis: 70px; }
+  html[data-theme] .main .list-mode .card-art img { max-width: 70px; }
+  html[data-theme] .main .list-mode .card-info { padding: 12px 10px; }
+  html[data-theme] .main .list-mode .card-foot { width: 100%; padding: 0 12px 10px 82px; }
 }

@@ -25,7 +25,7 @@
     <path d="M1038 250v160m-80-80h160m-137-57 114 114m0-114L981 387" stroke="#bda773" stroke-opacity=".46"/>
     <path d="M1038 274c-26 19-36 39-36 59 0 26 17 43 36 56 20-13 37-30 37-56 0-20-11-40-37-59Z" fill="#b59b67" fill-opacity=".15" stroke="#d7bd82" stroke-opacity=".74"/>
     <circle cx="1038" cy="330" r="17" fill="#dfc789" fill-opacity=".18" stroke="#dfc789" stroke-opacity=".78"/>
-    <text x="1038" y="194" fill="#d7c28f" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif" font-size="12" letter-spacing="3" text-anchor="middle">THE MOON</text>
+    <text x="1038" y="194" fill="#d7c28f" font-family="'SimSun', 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif" font-size="12" letter-spacing="3" text-anchor="middle">THE MOON</text>
   </g>
   <g transform="rotate(13 1450 333)">
     <rect x="1340" y="164" width="220" height="345" rx="5" fill="url(#card)" stroke="#b59b67" stroke-opacity=".68" stroke-width="1.5"/>
@@ -33,20 +33,20 @@
     <circle cx="1450" cy="324" r="63" stroke="#c6ae78" stroke-opacity=".62"/>
     <path d="M1450 239v170m-84-85h168m-144-60 120 120m0-120-120 120" stroke="#c6ae78" stroke-opacity=".38"/>
     <path d="m1450 268 14 42 44 14-44 14-14 43-14-43-44-14 44-14 14-42Z" fill="#c9b278" fill-opacity=".18" stroke="#d6c18e" stroke-opacity=".66"/>
-    <text x="1450" y="201" fill="#d7c28f" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif" font-size="12" letter-spacing="3" text-anchor="middle">THE STAR</text>
+    <text x="1450" y="201" fill="#d7c28f" font-family="'SimSun', 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif" font-size="12" letter-spacing="3" text-anchor="middle">THE STAR</text>
   </g>
   <g transform="rotate(2 1238 311)">
     <rect x="1114" y="91" width="252" height="430" rx="6" fill="url(#card)" stroke="#d4bb7e" stroke-opacity=".88" stroke-width="2"/>
     <rect x="1127" y="104" width="226" height="404" rx="3" stroke="#d4bb7e" stroke-opacity=".58"/>
     <path d="M1140 117h26m-26 0v26m200 0v-26h-26m-174 385v-26m0 26h26m174-26v26h-26" stroke="#e0ca91" stroke-opacity=".84"/>
-    <text x="1240" y="140" fill="#e0ca91" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif" font-size="13" letter-spacing="4" text-anchor="middle">XVII</text>
+    <text x="1240" y="140" fill="#e0ca91" font-family="'SimSun', 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif" font-size="13" letter-spacing="4" text-anchor="middle">XVII</text>
     <circle cx="1240" cy="296" r="94" stroke="#cfb87e" stroke-opacity=".75"/>
     <circle cx="1240" cy="296" r="78" stroke="#cfb87e" stroke-opacity=".32" stroke-dasharray="1 7"/>
     <path d="M1240 186v220m-110-110h220m-78-78-84 156m0-156 84 156" stroke="#cfb87e" stroke-opacity=".38"/>
     <circle cx="1240" cy="296" r="34" fill="#d4bc82" fill-opacity=".16" stroke="#e0ca91" stroke-opacity=".88"/>
     <path d="M1240 262c-13 10-20 22-20 34 0 14 9 24 20 31 11-7 20-17 20-31 0-12-7-24-20-34Z" fill="#dbc487" fill-opacity=".34" stroke="#e4cf96" stroke-width="1.2"/>
     <path d="M1240 229v-20m0 194v-20m-67-87h-20m174 0h-20m-115-48-14-14m124 124-14-14m0-96 14-14m-124 124 14-14" stroke="#e0ca91" stroke-opacity=".8" stroke-linecap="round"/>
-    <text x="1240" y="447" fill="#e0ca91" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif" font-size="13" letter-spacing="4" text-anchor="middle">THE STAR</text>
+    <text x="1240" y="447" fill="#e0ca91" font-family="'SimSun', 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif" font-size="13" letter-spacing="4" text-anchor="middle">THE STAR</text>
     <path d="M1180 466h120" stroke="#d4bb7e" stroke-opacity=".44"/>
   </g>
   <g fill="#d8c18d" opacity=".78">

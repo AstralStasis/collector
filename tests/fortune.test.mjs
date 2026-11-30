@@ -225,6 +225,30 @@ test("fortune: hero exposes a native button with the current theme label", () =>
   assertLocal(h);
 });
 
+test("overview: the dynamic welcome note appears only after the journey button in both themes", () => {
+  const h = harness();
+  for (const mode of ["day", "night"]) for (const demo of [false, true]) {
+    h.setMode(mode);
+    h.context.demoProfile = demo;
+    h.run('data.profile.demo=demoProfile;view="overview";renderMain();');
+    const html = h.nodes["#main"].innerHTML;
+    const welcome = html.match(/<div class="welcome">([\s\S]*?)<div class="hero-row">/);
+    const bottom = html.match(/<div class="journey-bottom">([\s\S]*?)<\/div>/);
+    assert(welcome, "overview must retain its welcome bar");
+    assert.match(welcome[1], /data-action="profile"/);
+    assert(!/welcome-note|正在浏览演示收藏|继续书写你的收藏故事/.test(welcome[1]));
+    assert(bottom, "journey card must retain its bottom section");
+    const button = bottom[1].match(/<button\b[^>]*data-action="navigate"[^>]*data-view="progress"[^>]*>查看旅程 →<\/button>/);
+    const note = bottom[1].match(/<span class="welcome-note">([^<]*)<\/span>/);
+    assert(button, "journey navigation must remain a button");
+    assert(note, "welcome note must be inside journey-bottom");
+    assert.equal(note[1], "~ " + (demo ? "正在浏览演示收藏" : "继续书写你的收藏故事"));
+    assert(bottom[1].indexOf(button[0]) < bottom[1].indexOf(note[0]), "note must follow the journey button");
+    assert.equal((html.match(/class="welcome-note"/g) || []).length, 1);
+  }
+  assertLocal(h);
+});
+
 test("fortune: modal locks the opening mode, allows repeats and resets on close/reopen", () => {
   for (const mode of ["day", "night"]) {
     const h = harness(mode);
@@ -344,6 +368,12 @@ test("cards: patch and type remain grouped in every owned/wishlist state with se
     assert.equal((html.match(/class="card-type"/g) || []).length, 1);
     assert(labels[1].includes('<span class="card-type">' + h.run("categories[cardCategory].name") + "</span>"));
     assert(labels[1].indexOf("card-badge") < labels[1].indexOf("card-type"));
+    const meta = html.match(/<div class="card-meta-row">([\s\S]*?)<\/div>/);
+    assert(meta, "list metadata for " + category);
+    assert(meta[1].includes('<span class="card-list-type">' + h.run("categories[cardCategory].name") + "</span>"));
+    assert.match(meta[1], /<span class="card-list-patch">PATCH 7\.1<\/span>/);
+    assert.equal((html.match(/class="card-list-type"/g) || []).length, 1);
+    assert.equal((html.match(/class="card-list-patch"/g) || []).length, 1);
     assert.equal((html.match(/class="card-owned-indicator"/g) || []).length, owned ? 1 : 0);
     if (owned) assert(labels[1].indexOf("card-type") < labels[1].indexOf("card-owned-indicator"));
     const source = html.match(/<div class="card-source">([\s\S]*?)<\/div>/)[1];
@@ -354,9 +384,12 @@ test("cards: patch and type remain grouped in every owned/wishlist state with se
   }
   const hostile = '<img src=x onerror="bad()">&\'';
   h.context.hostilePatch = hostile;
-  h.run('fixture.patch=hostilePatch;fixture.name=hostilePatch;');
+  h.run('fixture.patch=hostilePatch;fixture.name=hostilePatch;fixture.english=hostilePatch+" EN";');
   const html = h.run("card(fixture,0)");
   assert(html.includes('class="card-badge">PATCH ' + escaped(hostile) + "</span>"));
+  assert(html.includes('class="card-list-patch">PATCH ' + escaped(hostile) + "</span>"));
+  assert(html.includes("<h3>" + escaped(hostile) + "</h3>"));
+  assert(html.includes('class="english">' + escaped(hostile + " EN") + "</span>"));
   assert(!html.includes(hostile));
   assertLocal(h);
 });

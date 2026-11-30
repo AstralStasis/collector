@@ -202,6 +202,29 @@ check("3414 indexes; 96/192 batches; search includes last item", () => {
   assert.equal(run("catalog.length"), 3414);
 });
 
+check("list layout keeps names on the first row and type/patch on the second without losing source or actions", () => {
+  context.savedListLayout = run("({layout,query})");
+  try {
+    run('layout="list";query="藏品3413";renderCatalog();');
+    const html = section.innerHTML;
+    assert.match(html, /class="collection-grid list-mode"/);
+    const nameRow = html.match(/<div class="card-name-row">([\s\S]*?)<\/div>/);
+    const metaRow = html.match(/<div class="card-meta-row">([\s\S]*?)<\/div>/);
+    assert(nameRow, "list card must group its Chinese and English names");
+    assert(metaRow, "list card must group its type and patch");
+    assert.match(nameRow[1], /<h3>藏品3413<\/h3>\s*<span class="english">Item3413<\/span>/);
+    assert(metaRow[1].includes('<span class="card-list-type">' + run("categories.mounts.name") + "</span>"));
+    assert.match(metaRow[1], /<span class="card-list-patch">PATCH 7\.1<\/span>/);
+    assert(metaRow[1].indexOf("card-list-type") < metaRow[1].indexOf("card-list-patch"));
+    assert(html.indexOf(nameRow[0]) < html.indexOf(metaRow[0]));
+    assert.match(html, /<div class="card-source">[\s\S]*?任务奖励[\s\S]*?<\/div>/);
+    for (const action of ["detail", "wish-toggle", "owned-toggle"])
+      assert(html.includes('data-action="' + action + '" data-key="mounts-3413"'), action + " must remain available");
+  } finally {
+    run("layout=savedListLayout.layout;query=savedListLayout.query;");
+  }
+});
+
 check("unknown archive keys/order retained; progress counts only known keys", () => {
   assert.equal(run("countOwned()"), 3414);
   assert.equal(run("Math.round(countOwned()/catalog.length*100)"), 100);
