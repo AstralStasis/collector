@@ -300,7 +300,8 @@ button {
   padding: 11px 13px;
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 8px;
+  white-space: nowrap;
   color: #95a0ae;
   font-size: var(--font-body);
   border-radius: 6px;
@@ -4539,7 +4540,17 @@ html[data-theme] .topbar :is(.global-search, .theme-switcher, .profile-button) {
 }
 
 html[data-theme] .topbar .global-search {
+  width: 21rem;
   padding: 3px 10px;
+}
+@media (max-width: 1250px) {
+  html[data-theme] .topbar .global-search kbd { display: none; }
+}
+@media (min-width: 601px) and (max-width: 1100px) {
+  html[data-theme] .topbar .global-search { width: auto; }
+}
+@media (max-width: 600px) {
+  html[data-theme] .topbar .global-search { width: 100%; }
 }
 
 html[data-theme] .topbar .global-search input {
