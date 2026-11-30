@@ -136,7 +136,7 @@ test("theme bootstrap is an external classic head script before styles with no i
     .filter(match => /\bsrc\s*=\s*["'](?:\.\/|\/)?theme\.js["']/i.test(match[1]));
   assert.equal(themeScripts.length, 1);
   assert(!/\b(?:async|defer|type)\s*(?:=|$|\s)/i.test(themeScripts[0][1]), "theme bootstrap must not be async, deferred, or a module");
-  const styleIndex = head[1].search(/<link\b[^>]*\bhref\s*=\s*["'](?:\.\/|\/)?style\.css["']/i);
+  const styleIndex = head[1].search(/<link\b[^>]*\bhref\s*=\s*["'](?:\.\/|\/)?style\.css(?:[?][^"']*)?["']/i);
   assert(styleIndex > themeScripts[0].index, "theme must apply before CSS loads");
   for (const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     assert(/\bsrc\s*=/i.test(script[1]), "CSP self requires external scripts");

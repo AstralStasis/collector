@@ -4540,11 +4540,21 @@ html[data-theme] .topbar :is(.global-search, .theme-switcher, .profile-button) {
 }
 
 html[data-theme] .topbar .global-search {
-  width: 21rem;
+  width: max-content;
+  min-width: min-content;
+  flex-shrink: 0;
   padding: 3px 10px;
+}
+html[data-theme] .topbar .global-search > svg,
+html[data-theme] .topbar .global-search > kbd {
+  flex: 0 0 auto;
 }
 @media (max-width: 1250px) {
   html[data-theme] .topbar .global-search kbd { display: none; }
+}
+@media (max-width: 900px) {
+  html[data-theme] .topbar .theme-choice { width: 40px; min-width: 40px; }
+  html[data-theme] .topbar .theme-choice-label { display: none; }
 }
 @media (min-width: 601px) and (max-width: 1100px) {
   html[data-theme] .topbar .global-search { width: auto; }
@@ -4554,6 +4564,9 @@ html[data-theme] .topbar .global-search {
 }
 
 html[data-theme] .topbar .global-search input {
+  flex: 1 0 auto;
+  width: 14em;
+  min-width: calc(13em + 4px);
   height: 36px;
   min-height: 36px;
   padding: 0;
