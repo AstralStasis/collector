@@ -45,7 +45,7 @@ export class ArchiveSynchronizer {
     if(!storage)try{storage=globalThis.localStorage;}catch{}
     storage=storage||{getItem:()=>null,setItem:()=>{}};
     Object.assign(this,{api,getArchive,setArchive,onState,storage,storageKey});
-    this.ready=false;this.base=null;this.revision=0;this.running=null;this.timer=null;
+    this.ready=false;this.base=null;this.revision=0;this.running=null;this.timer=null;this.lastSyncError=null;
     this.state={connected:false,pending:false,busy:false,user:null,authentication:{mode:"local"},message:"正在连接数据库",error:""};
     const saved=this.metadata();this.base=saved.base||null;this.state.pending=!!saved.pending;this.connecting=null;
   }
@@ -90,11 +90,11 @@ export class ArchiveSynchronizer {
         this.base=session.archive;this.state.pending=false;
         if(archiveFingerprint(local)!==archiveFingerprint(session.archive))this.setArchive(session.archive,true);
       }
-      this.persist();this.emit(this.state.pending?"正在同步本机记录":this.settledMessage());
+      this.lastSyncError=null;this.persist();this.emit(this.state.pending?"正在同步本机记录":this.settledMessage());
       if(this.state.pending)return await this.flush();
       return true;
     } catch(error) {
-      this.ready=false;this.state.connected=false;this.persist();this.emit("仅本机保存 · 数据库未连接",error.message);return false;
+      this.lastSyncError=error;this.ready=false;this.state.connected=false;this.persist();this.emit("仅本机保存 · 数据库未连接",error.message);return false;
     }
   }
   queue() {
@@ -123,26 +123,32 @@ export class ArchiveSynchronizer {
               this.revision=error.current.revision;this.base=error.current.archive;
               this.setArchive(merged,true);this.state.pending=true;this.persist();continue;
             }
-            if(error.status===401||error.status===0){this.ready=false;this.state.connected=false;}
+            this.lastSyncError=error;
+            if(error.status===401||error.status===0||error.code==="csrf_rejected"){this.ready=false;this.state.connected=false;}
             this.persist();this.emit("本机已保存 · 等待同步",error.message);return false;
           }
         }
-        this.emit(this.settledMessage());return true;
+        this.lastSyncError=null;this.emit(this.settledMessage());return true;
       } finally {this.state.busy=false;this.onState(this.state);}
     })();
     try{return await this.running;}finally{this.running=null;}
   }
   applySession(result) {
     this.ready=true;this.state.connected=true;this.state.user=result.user;this.state.authentication=authenticationConfig(result.auth);this.revision=result.revision;this.base=result.archive;
-    this.state.pending=false;this.setArchive(result.archive,true);this.persist();this.emit(this.settledMessage());
+    this.lastSyncError=null;this.state.pending=false;this.setArchive(result.archive,true);this.persist();this.emit(this.settledMessage());
+  }
+  syncFailure() {
+    const error=this.lastSyncError;
+    return new ArchiveApiError("同步未完成，本机档案已保留。"+(error?error.message:this.state.error||"请重试同步。"),error?error.status:0,error?error.code:"unavailable");
   }
   async authenticate(mode,values) {
-    if(!this.ready&&!(await this.start()))throw new ArchiveApiError("数据库未连接，请稍后重试。");
-    if(this.state.pending&&!(await this.flush()))throw new ArchiveApiError("本机还有待同步记录，请先重试同步。");
+    if(!this.ready&&!(await this.start()))throw this.syncFailure();
+    if(this.state.pending&&!(await this.flush()))throw this.syncFailure();
     this.backupLocal();const result=await this.api.authenticate(mode,values);this.applySession(result);return result;
   }
   async logout() {
-    if(this.state.pending&&!(await this.flush()))throw new ArchiveApiError("本机还有待同步记录，请先重试同步。");
+    if(!this.ready&&!(await this.start()))throw this.syncFailure();
+    if(this.state.pending&&!(await this.flush()))throw this.syncFailure();
     const result=await this.api.logout();this.applySession(result);return result;
   }
   async pull() {

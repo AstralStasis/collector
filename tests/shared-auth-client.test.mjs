@@ -216,3 +216,83 @@ test("offline queue preserves registered-owner metadata before reconnecting to a
   assert.deepEqual(client.backup(), local);
   assert.equal(client.calls.length, 1);
 });
+
+test("pending saves retain the real server error and local data before login, registration and logout", async () => {
+  for(const action of ["login","register","logout"]) {
+    const local=archive(["mounts-offline"]);
+    const message="站点访问地址与服务器配置不一致，请核对 PUBLIC_ORIGIN。";
+    const client=fixture({steps:[
+      {path:"/api/session",data:session(guest(),emptyArchive(),{mode:"local"})},
+      {path:"/api/archive",method:"PUT",status:403,data:{error:{code:"origin_rejected",message}}},
+    ]});
+    await client.sync.start();
+    client.sync.setArchive(local,true);client.sync.queue();
+    const operation=action==="logout"?client.sync.logout():client.sync.authenticate(action,{username:"tester",password:"secret-password-value"});
+    await assert.rejects(operation,error=>error.status===403&&error.code==="origin_rejected"&&error.message.includes(message)&&error.message.includes("本机档案已保留"));
+    assert.deepEqual(client.local(),local);
+    assert.equal(client.sync.state.pending,true);
+    assert.equal(client.metadata().pending,true);
+    assert.equal(client.sync.state.user.isGuest,true);
+    assert.equal(client.calls.length,2);
+    assert.equal(client.steps.length,0);
+    assertNoSecrets(client);
+  }
+});
+
+test("login reports a failed initial sync without masking its error or sending credentials", async () => {
+  const local=archive(["mounts-offline"]);
+  const client=fixture({local,steps:[
+    {path:"/api/session",data:session(guest(),emptyArchive(),{mode:"local"})},
+    {path:"/api/archive",method:"PUT",status:403,data:{error:{code:"origin_rejected",message:"请核对反向代理 Host 配置。"}}},
+  ]});
+  await assert.rejects(client.sync.authenticate("login",{username:"tester",password:"secret-password-value"}),error=>error.code==="origin_rejected"&&error.message.includes("Host"));
+  assert.deepEqual(client.local(),local);
+  assert.equal(client.metadata().pending,true);
+  assert.equal(client.calls.length,2);
+  assertNoSecrets(client);
+});
+
+test("CSRF recovery backs up the old account instead of uploading it to a replacement guest", async () => {
+  const original=archive(["mounts-account"]),pending=archive(["mounts-account","mounts-offline"]),replacement=emptyArchive();
+  const client=fixture({local:original,metadata:{owner:"account-a",ownerIsGuest:false,pending:false,base:original},steps:[
+    {path:"/api/session",data:session(account("account-a"),original,{mode:"local"},2)},
+    {path:"/api/archive",method:"PUT",status:403,data:{error:{code:"csrf_rejected",message:"请求校验失败，请刷新后重试。"}}},
+    {path:"/api/session",data:session(guest(),replacement,{mode:"local"})},
+  ]});
+  await client.sync.start();client.sync.setArchive(pending,true);client.sync.queue();
+  assert.equal(await client.sync.flush(),false);
+  assert.equal(await client.sync.pull(),true);
+  assert.deepEqual(client.backup(),pending);
+  assert.deepEqual(client.local(),replacement);
+  assert.equal(client.metadata().pending,false);
+  assert.equal(client.metadata().owner,"guest-current");
+  assert.equal(client.calls.length,3);
+  assert.equal(client.steps.length,0);
+  assertNoSecrets(client);
+});
+
+test("retry refreshes an expired CSRF token then saves pending records before login", async () => {
+  const local=archive(["mounts-offline"]),remote=archive(["mounts-offline","mounts-account"]);
+  const refreshed=session(guest(),emptyArchive(),{mode:"local"});refreshed.csrfToken="csrf-refreshed";
+  const client=fixture({steps:[
+    {path:"/api/session",data:session(guest(),emptyArchive(),{mode:"local"})},
+    {path:"/api/archive",method:"PUT",status:403,data:{error:{code:"csrf_rejected",message:"请求校验失败，请刷新后重试。"}}},
+    {path:"/api/session",data:refreshed},
+    {path:"/api/archive",method:"PUT",data:{archive:local,revision:1}},
+    {path:"/api/auth/login",method:"POST",data:session(account(),remote,{mode:"local"},2)},
+  ]});
+  await client.sync.start();client.sync.setArchive(local,true);client.sync.queue();
+  assert.equal(await client.sync.flush(),false);
+  assert.equal(client.sync.ready,false);
+  assert.deepEqual(client.local(),local);
+  assert.equal(await client.sync.pull(),true);
+  assert.equal(client.calls[3].request.headers["X-CSRF-Token"],"csrf-refreshed");
+  assert.deepEqual(client.calls[3].body.archive,local);
+  assert.equal(client.sync.lastSyncError,null);
+  await client.sync.authenticate("login",{username:"tester",password:"secret-password-value",mergeGuest:true});
+  assert.deepEqual(client.local(),remote);
+  assert.equal(client.metadata().pending,false);
+  assert.equal(client.sync.state.user.isGuest,false);
+  assert.equal(client.steps.length,0);
+  assertNoSecrets(client);
+});

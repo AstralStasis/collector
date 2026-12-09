@@ -127,8 +127,16 @@ export async function createApplication({root,databasePath=path.join(root,"data/
     return session;
   };
   const protect=(req,session)=>{
-    const origin=req.headers.origin;
-    if(origin){let allowed=false;try{const supplied=new URL(origin);allowed=publicOrigin?supplied.origin===new URL(publicOrigin).origin:["http:","https:"].includes(supplied.protocol)&&supplied.host===req.headers.host;}catch{}if(!allowed)throw new ApiError(403,"origin_rejected","不允许跨站修改档案。");}
+    const origin=req.headers.origin,fetchSite=req.headers["sec-fetch-site"];
+    let allowed=fetchSite!=="cross-site"&&fetchSite!=="same-site";
+    if(origin){
+      try{
+        const supplied=new URL(origin);
+        const valid=["http:","https:"].includes(supplied.protocol)&&supplied.origin===origin;
+        allowed=allowed&&valid&&(publicOrigin?supplied.origin===new URL(publicOrigin).origin:supplied.host===req.headers.host||fetchSite==="same-origin");
+      }catch{allowed=false;}
+    }
+    if(!allowed)throw new ApiError(403,"origin_rejected","站点来源校验失败，请管理员将 PUBLIC_ORIGIN 设置为浏览器访问本站的完整地址（含协议和端口），或检查反向代理是否保留 Host；待同步档案仍保存在本机。");
     if(!safeEqual(req.headers["x-csrf-token"],session.csrfToken))throw new ApiError(403,"csrf_rejected","请求校验失败，请刷新后重试。");
   };
   async function api(req,res,url,pathname) {

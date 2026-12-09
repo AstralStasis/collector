@@ -11,8 +11,8 @@ const copy = (value) => JSON.parse(JSON.stringify(value));
 const sorted = (values) => [...values].sort();
 const uniqueUsername = () => "http_" + randomUUID().split("-").join("").slice(0, 24);
 
-async function fixture(t, kind) {
-  const options = { root, authLimit: 100, logger: { error() {} } };
+async function fixture(t, kind, extraOptions = {}) {
+  const options = { root, authLimit: 100, logger: { error() {} }, ...extraOptions };
   if (kind === "sqlite") options.databasePath = ":memory:";
   else options.databaseConfig = readDatabaseConfig({ root, env: { DATABASE_CLIENT: "mysql", MYSQL_URL: process.env.MYSQL_TEST_URL, MYSQL_TABLE_PREFIX: process.env.MYSQL_TEST_TABLE_PREFIX || "" } });
   if (kind === "mysql") assert.match(options.databaseConfig.connection.database, /(?:^|[_-])test(?:[_-]|$)/i, "MYSQL_TEST_URL must name a dedicated test database.");
@@ -34,8 +34,8 @@ async function fixture(t, kind) {
     return {
       get cookie() { return cookie; },
       get csrf() { return csrf; },
-      async request(path, { method = "GET", body, csrfToken = csrf, requestOrigin, cookieOverride, contentType = "application/json" } = {}) {
-        const headers = { Accept: "application/json" };
+      async request(path, { method = "GET", body, csrfToken = csrf, requestOrigin, cookieOverride, contentType = "application/json", extraHeaders = {} } = {}) {
+        const headers = { Accept: "application/json", ...extraHeaders };
         const sessionCookie = cookieOverride === undefined ? cookie : cookieOverride;
         if (sessionCookie) headers.Cookie = sessionCookie;
         if (body !== undefined) headers["Content-Type"] = contentType;
@@ -235,3 +235,35 @@ for (const kind of ["sqlite", "mysql"]) {
     });
   });
 }
+test("reverse proxy origin checks retain CSRF and explicit public origin boundaries", async t => {
+  const { client, origin } = await fixture(t, "sqlite");
+  const browser = client();
+  const session = expectStatus(await browser.request("/api/session"), 200);
+  const publicSite = "https://archive.example";
+  const proxyHeaders = { Host: "127.0.0.1:4173", "Sec-Fetch-Site": "same-origin" };
+  const body = { profile: { name: "代理部署测试" }, revision: session.revision };
+  const request = extra => browser.request("/api/profile", { method: "PATCH", body, requestOrigin: publicSite, extraHeaders: proxyHeaders, ...extra });
+  expectStatus(await request({ csrfToken: null }), 403, "csrf_rejected");
+  expectStatus(await request({ csrfToken: "wrong" }), 403, "csrf_rejected");
+  expectStatus(await request({ extraHeaders: { ...proxyHeaders, "Sec-Fetch-Site": "cross-site" } }), 403, "origin_rejected");
+  expectStatus(await request({ extraHeaders: { ...proxyHeaders, "Sec-Fetch-Site": "same-site" } }), 403, "origin_rejected");
+  expectStatus(await request({ extraHeaders: { Host: "127.0.0.1:4173", "X-Forwarded-Host": "archive.example", "X-Forwarded-Proto": "https" } }), 403, "origin_rejected");
+  expectStatus(await request({ requestOrigin: "null" }), 403, "origin_rejected");
+  expectStatus(await request({ requestOrigin: "https://user:password@archive.example" }), 403, "origin_rejected");
+  expectStatus(await request({ requestOrigin: "https://archive.example/unexpected" }), 403, "origin_rejected");
+  const accepted = expectStatus(await request({}), 200);
+  assert.equal(accepted.archive.profile.name, body.profile.name);
+  expectStatus(await browser.request("/api/profile", { method: "PATCH", body: { ...body, revision: accepted.revision }, requestOrigin: origin }), 200);
+
+  const configured = await fixture(t, "sqlite", { publicOrigin: publicSite });
+  const explicitBrowser = configured.client();
+  const explicitSession = expectStatus(await explicitBrowser.request("/api/session"), 200);
+  const explicitBody = { profile: { name: "明确外部地址" }, revision: explicitSession.revision };
+  const explicitRequest = extra => explicitBrowser.request("/api/profile", { method: "PATCH", body: explicitBody, requestOrigin: publicSite, extraHeaders: proxyHeaders, ...extra });
+  const rejected = await explicitRequest({ requestOrigin: "https://other.example" });
+  expectStatus(rejected, 403, "origin_rejected");
+  assert.match(rejected.body.error.message, /PUBLIC_ORIGIN/);
+  expectStatus(await explicitRequest({ extraHeaders: { ...proxyHeaders, "Sec-Fetch-Site": "cross-site" } }), 403, "origin_rejected");
+  expectStatus(await explicitRequest({ csrfToken: null }), 403, "csrf_rejected");
+  expectStatus(await explicitRequest({}), 200);
+});
