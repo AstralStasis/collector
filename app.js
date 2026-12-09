@@ -788,9 +788,26 @@ function openDetail(key, remember = true) {
     remember,
   );
 }
+// Public region/world names from https://ffxivhuntcn.com/FaCheKanBan (2026-12-10).
+// The board's temporary-group entry is a convoy group, not a game world.
+const profileWorlds = [
+  {name:"陆行鸟区",worlds:["拉诺西亚","幻影群岛","神意之地","萌芽池","红玉海","宇宙和音","沃仙曦染","晨曦王座"]},
+  {name:"莫古力区",worlds:["潮风亭","神拳痕","白银乡","白金幻象","旅人栈桥","拂晓之间","龙巢神殿","梦羽宝境"]},
+  {name:"猫小胖区",worlds:["紫水栈桥","延夏","静语庄园","摩杜纳","海猫茶屋","柔风海湾","琥珀原"]},
+  {name:"豆豆柴区",worlds:["水晶塔","银泪湖","太阳海岸","伊修加德","红茶川","黄金谷","月牙湾","雪松原"]},
+];
+function profileWorldOptions(region, selected = "") {
+  const entry = profileWorlds.find(x => x.name === region);
+  return '<option value="">请选择服务器</option>' + (entry ? entry.worlds.map(world => `<option value="${esc(world)}"${selected === world ? " selected" : ""}>${esc(world)}</option>`).join("") : "");
+}
+function profileWorldFields(server) {
+  const region = profileWorlds.find(x => x.worlds.includes(server));
+  const legacy = server && server !== "艾欧泽亚" && !region;
+  return `<div class="form-field"><label for="profile-region">大区</label><select id="profile-region" name="region"><option value="">请选择大区</option>${profileWorlds.map(x => `<option value="${esc(x.name)}"${region === x ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div><div class="form-field"><label for="profile-server">服务器 / 冒险世界</label><select id="profile-server" name="server"${region || legacy ? "" : " disabled"}>${legacy ? `<option value="${esc(server)}" selected>${esc(server)}（原有记录）</option>` : profileWorldOptions(region ? region.name : "", server)}</select><small class="muted">${legacy ? "原有记录已保留，选择大区后可更换服务器。" : "先选大区，再选择所在服务器。"}</small></div>`;
+}
 function openProfile() {
   showModal(
-    `<div class="simple-modal"><div class="eyebrow" style="margin-bottom:12px">YOUR PERSONAL ARCHIVE</div><h2 id="modal-title">你的冒险档案</h2><p class="muted">给藏馆留一个名字，让每一份收藏都属于你。<br>档案可保存到当前站点数据库，浏览器保留离线备份。无需提供游戏账号或密码。</p><form id="profile-form"><div class="form-field"><label for="profile-name">冒险者昵称</label><input id="profile-name" name="name" maxlength="18" required value="${esc(data.profile.name)}"></div><div class="form-field"><label for="profile-server">服务器 / 冒险世界</label><input id="profile-server" name="server" maxlength="24" value="${esc(data.profile.server)}"></div><div class="form-actions"><button class="primary-btn" type="submit">${icon("check")} 保存档案</button><button class="secondary-btn" type="button" data-action="close-modal">稍后再说</button></div></form>${accountPanelHtml()}<div class="data-actions"><h3>数据与备份 ${data.profile.demo ? '<span class="tag">当前为演示档案</span>' : ""}</h3><p>本机已保存 ${countOwned()} 件收藏、${data.wishlist.length} 件心愿和 ${data.plan.length} 个计划目标。数据库连接时会自动同步；访客身份依赖本浏览器会话，${archiveSync.state.authentication&&archiveSync.state.authentication.mode==="ff14web"?"跨设备使用请登录同一 FF14WEB 账号":"跨设备使用请注册账号"}。建议定期导出备份。</p><div class="form-actions"><button class="secondary-btn" data-action="export">${icon("download")} 导出档案</button><button class="secondary-btn" data-action="import">${icon("upload")} 导入备份</button><button class="secondary-btn danger-btn" data-action="clear-request">${icon("refresh")} ${data.profile.demo ? "清空演示，开始收藏" : "清空当前档案"}</button></div><input id="import-file" type="file" accept=".json,application/json" hidden></div></div>`,
+    `<div class="simple-modal"><div class="eyebrow" style="margin-bottom:12px">YOUR PERSONAL ARCHIVE</div><h2 id="modal-title">你的冒险档案</h2><p class="muted">给藏馆留一个名字，让每一份收藏都属于你。<br>档案可保存到当前站点数据库，浏览器保留离线备份。无需提供游戏账号或密码。</p><form id="profile-form"><div class="form-field"><label for="profile-name">冒险者昵称</label><input id="profile-name" name="name" maxlength="18" required value="${esc(data.profile.name)}"></div>${profileWorldFields(data.profile.server)}<div class="form-actions"><button class="primary-btn" type="submit">${icon("check")} 保存档案</button><button class="secondary-btn" type="button" data-action="close-modal">稍后再说</button></div></form>${accountPanelHtml()}<div class="data-actions"><h3>数据与备份 ${data.profile.demo ? '<span class="tag">当前为演示档案</span>' : ""}</h3><p>本机已保存 ${countOwned()} 件收藏、${data.wishlist.length} 件心愿和 ${data.plan.length} 个计划目标。数据库连接时会自动同步；访客身份依赖本浏览器会话，${archiveSync.state.authentication&&archiveSync.state.authentication.mode==="ff14web"?"跨设备使用请登录同一 FF14WEB 账号":"跨设备使用请注册账号"}。建议定期导出备份。</p><div class="form-actions"><button class="secondary-btn" data-action="export">${icon("download")} 导出档案</button><button class="secondary-btn" data-action="import">${icon("upload")} 导入备份</button><button class="secondary-btn danger-btn" data-action="clear-request">${icon("refresh")} ${data.profile.demo ? "清空演示，开始收藏" : "清空当前档案"}</button></div><input id="import-file" type="file" accept=".json,application/json" hidden></div></div>`,
     "profile",
   );
 }
@@ -1206,6 +1223,13 @@ document.addEventListener("input", (event) => {
   if (event.target.id === "global-search" && !event.isComposing && !searchComposing) scheduleSearch(event.target);
 });
 document.addEventListener("change", async (event) => {
+  if (event.target.id === "profile-region") {
+    const server = $("#profile-server");
+    const region = profileWorlds.find(x => x.name === event.target.value);
+    server.innerHTML = profileWorldOptions(region ? region.name : "");
+    server.disabled = !region;
+    return;
+  }
   if (["exchange-currency", "exchange-expansion", "exchange-region"].includes(event.target.id)) {
     if (event.target.id === "exchange-currency") {
       exchangeCurrency = event.target.value;
@@ -1280,10 +1304,17 @@ document.addEventListener("submit", (event) => {
   if (event.target.id === "profile-form") {
     event.preventDefault();
     const form = new FormData(event.target);
+    const region = String(form.get("region") || "");
+    const server = String(form.get("server") || "");
+    const selectedRegion = profileWorlds.find(x => x.name === region);
+    const unchangedLegacy = !region && server === data.profile.server && !profileWorlds.some(x => x.worlds.includes(server));
+    if ((region || server) && !(selectedRegion && selectedRegion.worlds.includes(server)) && !unchangedLegacy) {
+      toast("请选择大区和对应服务器");
+      return;
+    }
     data.profile.name =
       String(form.get("name")).trim().slice(0, 18) || "光之冒险者";
-    data.profile.server =
-      String(form.get("server")).trim().slice(0, 24) || "艾欧泽亚";
+    data.profile.server = server || "艾欧泽亚";
     save();
     closeModal(false);
     render();

@@ -379,3 +379,38 @@ check("planner ignores legacy style/time and preserves category, paid, owned and
   }
 });
 
+check("profile worlds match the four board regions and exclude temporary convoy groups", () => {
+  const regions = JSON.parse(run("JSON.stringify(profileWorlds)"));
+  assert.deepEqual(regions.map(x => x.name), ["陆行鸟区","莫古力区","猫小胖区","豆豆柴区"]);
+  assert.deepEqual(regions.map(x => x.worlds.length), [8,8,7,8]);
+  assert.equal(new Set(regions.flatMap(x => x.worlds)).size,31);
+  assert(!regions.some(x => x.worlds.includes("临时车组")));
+  for(const region of regions) for(const world of region.worlds) {
+    const html = run("profileWorldFields("+JSON.stringify(world)+")");
+    assert(html.includes(`value="${region.name}" selected`));
+    assert(html.includes(`value="${world}" selected`));
+    assert(!html.includes('name="server" disabled'));
+  }
+  const empty = run('profileWorldFields("艾欧泽亚")');
+  assert(empty.includes('name="server" disabled'));
+  const legacy = run('profileWorldFields("旧世界<测试>")');
+  assert(legacy.includes("旧世界&lt;测试&gt;（原有记录）"));
+  assert(!legacy.includes("旧世界<测试>"));
+});
+
+check("profile region changes replace only the world options without rendering or saving", async () => {
+  const beforeWrites = storageWrites.length;
+  const saved = {html:node.innerHTML,disabled:node.disabled};
+  try {
+    for(const handler of listeners.change) await handler({target:{id:"profile-region",value:"猫小胖区"}});
+    assert(node.innerHTML.includes('value="紫水栈桥"'));
+    assert(node.innerHTML.includes('value="琥珀原"'));
+    assert(!node.innerHTML.includes("红玉海"));
+    assert.equal(node.disabled,false);
+    for(const handler of listeners.change) await handler({target:{id:"profile-region",value:""}});
+    assert.equal(node.disabled,true);
+    assert.equal(node.innerHTML,'<option value="">请选择服务器</option>');
+    assert.equal(storageWrites.length,beforeWrites);
+  } finally {node.innerHTML=saved.html;node.disabled=saved.disabled;}
+});
+
