@@ -84,6 +84,19 @@ for (const kind of ["sqlite", "mysql"]) {
       expectStatus(await browser.request("/api/catalog/mounts-999999999"), 404, "item_not_found");
     });
 
+    await t.test("icon route rejects invalid sources and methods before fetching", async () => {
+      for (const source of ["", "assets/mounts-186.webp", "http://127.0.0.1/private", "https://example.com/icon.png", "ui/icon/004000/../../secret.tex", "https://huiji-public.huijistatic.com.evil/ff14/uploads/a/ab/004034.png"]) {
+        expectStatus(await browser.request("/api/icon?path=" + encodeURIComponent(source)), 400, "invalid_icon");
+      }
+      expectStatus(await browser.request("/api/icon"), 400, "invalid_icon");
+      const head = await fetch(origin + "/api/icon?path=assets/test.webp", { method: "HEAD", signal: timeoutSignal(2000) });
+      assert.equal(head.status, 400); assert.equal(await head.text(), "");
+      for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+        const result = await browser.request("/api/icon?path=" + encodeURIComponent("ui/icon/004000/004034.tex"), { method });
+        expectStatus(result, 405, "method_not_allowed"); assert.equal(result.headers.get("allow"), "GET, HEAD");
+      }
+    });
+
     await t.test("first visit creates a reusable guest session", async () => {
       const result = await browser.request("/api/session");
       current = expectStatus(result, 200);

@@ -147,8 +147,9 @@ SQLite 备份前先停止使用同一数据库文件的应用，再执行 npm ru
 - 已收藏标记、心愿单、收集计划联动。标记收藏后自动移出心愿单，计划项显示完成状态。
 - 本地偏好规划：按分类推荐未收藏目标，支持排除付费与优先心愿单，每次最多生成 3 个目标。
 - 档案昵称、服务器备注、本地持久化、JSON 导入导出，以及有二次确认的清空操作。
+- 塔罗抽卡以翻牌与柔光揭晓，浅草御签以落签、轻摆与展开呈现，解读文字随后渐显；每次抽取都会重播，系统开启减少动态效果时直接显示结果。
 - 右上角网站修改公告，按日期展示功能更新、体验优化与问题修复；支持空状态、键盘导航、搜索快捷键、对话框焦点管理和减少动态效果。
-- 所有图片随项目存储，站点运行不依赖第三方图片服务器或在线字体。
+- 藏品列表、心愿单、计划和详情统一使用灰机 Wiki 在线游戏图标，通过同源 `/api/icon` 代理加载；服务端仅保留有界内存缓存，不读取或写入本地藏品图片。背景与主题插画继续随项目提供，字体无需外部服务。
 
 ## 武器与工具收录范围
 
@@ -167,17 +168,17 @@ SQLite 备份前先停止使用同一数据库文件的应用，再执行 npm ru
 
     npm run catalog:sync
 
-命令获取九类普通收藏及装备列表的英文／简体中文数据，按分类和 API 编号匹配，保存完整返回字段并下载缺少的本地图片；全部校验成功后才原子替换 catalog.json。API 请求或图片失败不会替换目录。既有 key、中文自定义名称、收藏档案及已收录的终阶段装备保留；API 缺少的条目保留并标注，不能据此当成删除或零持有率。原始列表缓存在被 Git 忽略的 data/collect-cache，图片缓存位于 data/collect-assets。
+命令获取九类普通收藏及装备列表的英文／简体中文数据，按分类和 API 编号匹配，保存完整返回字段并映射灰机游戏图标；全部校验成功后才原子替换 catalog.json。API 请求或图标映射失败不会替换目录。既有 key、中文自定义名称、收藏档案及已收录的终阶段装备保留；API 缺少的条目保留并标注，不能据此当成删除或零持有率。原始列表缓存在被 Git 忽略的 data/collect-cache，藏品图标无需下载到本地。
 
-使用上次完整缓存重建，仍会校验并补齐图片：
+使用上次完整 API 缓存重建并校验图标映射：
 
     npm run catalog:sync -- --offline
 
-检查、补齐当前目录的本地图片：
+重新生成当前目录的在线图标映射：
 
     npm run catalog:assets
 
-大图沿用 API 提供的坐骑／宠物展示图；乐谱与肖像列表使用共享本地图标，幻卡使用本地卡面图标，完整远端图片地址仍保存在原始字段。不会为了预览下载全部肖像大图，运行时也不会请求外链图片。更新后重启 Node 进程，使启动时的幂等种子导入和内存目录同时刷新；仅执行 db:seed 不会刷新已经运行的进程。旧浏览器刷新后即可继续使用原收藏记录。
+列表与详情统一显示游戏图标，不再读取本地坐骑／宠物展示图或幻卡图片；乐谱与肖像教材缺少独立图标时使用对应的共享游戏图标，原始图片地址继续保存在 API 快照等来源字段中。图标只从灰机 Wiki CDN 加载，同源代理仅缓存于内存，并使用 ETag 与浏览器缓存减少重复请求；灰机不可用时接口返回 502，不回退本地或其他图片服务。更新后重启 Node 进程，使启动时的幂等种子导入和内存目录同时刷新；仅执行 db:seed 不会刷新已经运行的进程。旧浏览器刷新后即可继续使用原收藏记录。
 
 API 未提供的说明或获取途径会明确显示缺失，肖像教材尤为常见；中文翻译不等于国服可获取。社区持有率是用户样本，不能用于推断掉落率或发布时间。
 
@@ -195,7 +196,7 @@ API 未提供的说明或获取途径会明确显示缺失，肖像教材尤为�
 
 - FFXIV Collect 社区 API：https://ffxivcollect.com/api/ （简体中文参数 language=chs；卡牌接口为 triad/cards）
 - API 文档：https://documenter.getpostman.com/view/1779678/TzXzDHM1
-- 游戏图标：XIVAPI https://v2.xivapi.com/
+- 游戏图标：灰机 Wiki CDN https://huiji-public.huijistatic.com/ff14/ （游戏编号来自原始目录与 API 快照）
 - 武器与工具系列/物品编号：FFXIV Collect 源数据 https://github.com/fae-industries/ffxiv-collect/tree/3d73861a4c811c1dc1290b2a003016d53e462d53/lib/tasks/relics
 - 新增条目的中文游戏名：https://github.com/thewakingsands/ffxiv-datamining-cn/tree/ae29be8b21a32329e3356709422427540bf7e364 （按游戏表行 ID / 物品 ID 精确匹配，未按英文猜译）
 - 背景插画：8.0 Evercold 官方媒体页 https://na.finalfantasyxiv.com/evercold/media/
@@ -214,11 +215,11 @@ API 未提供的说明或获取途径会明确显示缺失，肖像教材尤为�
 - style.css：视觉与响应式样式
 - app.js：图鉴、收藏状态、筛选、规划与备份逻辑
 - catalog.json：3,414 个条目的结构化资料、完整 API 快照、兑换路径、版本、中文名依据和图片来源
-- assets/：本地游戏图片与背景
+- assets/：背景、主题插画及保留的历史图片；藏品运行时统一走在线图标代理
 - server.mjs / server/：同源静态服务、账号与收藏 API、SQLite / MySQL 存储
 - database/mysql/：由应用展开表前缀的 MySQL 幂等建表迁移模板；database/migrations/：SQLite 迁移
 - .env.example：MySQL 连接和部署配置示例
-- scripts/sync-collect-catalog.mjs / sync-collect-assets.mjs：可重复的数据同步与本地图片校验
+- scripts/sync-collect-catalog.mjs / sync-collect-assets.mjs：可重复的数据同步与在线图标映射校验
 - tests/：目录同步、双后端存储与真实 HTTP 集成测试
 
-仅使用离线收藏时可静态托管前端；账号登录与跨设备同步需要运行本项目 Node 后端并连接数据库，通过同源反向代理提供 HTTPS。生产部署设置 PUBLIC_ORIGIN、NODE_ENV=production 和安全 Cookie。
+需要运行本项目 Node 后端，通过同源 `/api/icon` 加载灰机图标；账号登录与跨设备同步还需要连接数据库。生产部署通过同源反向代理提供 HTTPS，设置 PUBLIC_ORIGIN、NODE_ENV=production 和安全 Cookie。服务器需能访问 `huiji-public.huijistatic.com:443`。

@@ -1,9 +1,8 @@
 import test from "./support/test.mjs";
 import { strict as assert } from "assert";
-import {readFile,stat,mkdtemp,mkdir,writeFile,rm} from "./support/files.mjs";
+import {readFile} from "./support/files.mjs";
+import icons from "../server/icon-service.cjs";
 import {hasOwn} from "../server/runtime.mjs";
-import os from "node:os";
-import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {parseArgs,extractSharedIcon} from "../scripts/sync-collect-assets.mjs";
 import {COLLECTION_ENDPOINTS,buildCatalog,ownershipPercent,deriveExchanges,validateList,validateCatalogImages} from "../scripts/sync-collect-catalog.mjs";
@@ -18,6 +17,7 @@ function fixture(){
   }
   snapshots.relics={en:{count:1,results:[{id:10054,name:"Excalibur Zeta",owned:"7.4%",type:{category:"weapons",name:"A Relic Reborn"}}]},chs:{count:1,results:[{id:10054,name:"王者之剑·本我",owned:"7.4%",type:{category:"weapons",name:"A Relic Reborn"}}]}};
   const current={meta:{equipment:{},mindmap:{}},items:[{key:"mounts-1",id:1,category:"mounts",name:"保留的中文别名",english:"Old",description:"Old",source:"已核对的中文来源",sourceType:"成就奖励",sourceOriginal:snapshots.mounts.en.results[0].sources,patch:"2.0",image:"assets/mounts-1.webp"},{key:"weapon-10054",id:10054,category:"relics",name:"王者之剑·本我",english:"Excalibur Zeta",source:"既有任务资料",sourceType:"武器强化",patch:"2.51",image:"assets/weapon-10054.webp",ownedRate:null},{key:"weapon-10063",id:10063,category:"relics",name:"圣盾·本我",english:"Aegis Shield Zeta",source:"既有任务资料",sourceType:"武器强化",patch:"2.51",image:"assets/weapon-10063.webp",ownedRate:null}]};
+  for(const item of current.items)if(item.category==="relics")item.originalImage=image;
   return {snapshots,current};
 }
 test("API percentages preserve a real zero and distinguish unknown",()=>{assert.equal(ownershipPercent("0%"),0);assert.equal(ownershipPercent("6.5%"),6.5);assert.equal(ownershipPercent(null),null);assert.throws(()=>ownershipPercent("unknown"));assert.throws(()=>ownershipPercent("101%"));});
@@ -48,16 +48,21 @@ test("exchange-only classification does not promote mixed acquisition methods",(
   const mixed=deriveExchanges([{type:"Gold Saucer",text:"20,000 MGP"},{type:"Quest",text:"A quest"}]);assert.equal(mixed.exchangeExclusive,false);
   const gem=deriveExchanges([{type:"FATE",text:"Rral Wuruq - Yak T'el - 700 Bicolor Gemstones (Rank 4)"}]);assert.deepEqual([gem.exchanges[0].region,gem.exchanges[0].expansion,gem.exchanges[0].rank],["亚克特尔树海","7.0",4]);
 });
-test("catalog replacement rejects missing or non-local images",async()=>{
-  const root=await mkdtemp(path.join(os.tmpdir(),"collector-images-"));
-  try {
-    await mkdir(path.join(root,"assets"));
-    await writeFile(path.join(root,"assets","valid.webp"),Buffer.from([1]));
-    assert.equal(await validateCatalogImages({items:[{image:"assets/valid.webp"},{image:"assets/valid.webp"}]},root),1);
-    await assert.rejects(validateCatalogImages({items:[{image:"assets/missing.webp"}]},root),/missing or empty/);
-    await assert.rejects(validateCatalogImages({items:[{image:"https://ffxivcollect.com/image.webp"}]},root),/local asset/);
-    await assert.rejects(validateCatalogImages({items:[{image:"assets/../escape.webp"}]},root),/local asset/);
-  } finally {await rm(root,{recursive:true,force:true});}
+function assertOnlineImage(image) {
+  assert.match(image, /^\/api\/icon\?path=/);
+  const url=new URL(image,"http://collector.test");
+  assert.deepEqual([...url.searchParams.keys()],["path"]);
+  const source=url.searchParams.get("path");
+  assert.ok(/^ui\/icon\//.test(source)||/^https:\/\/huiji-public\.huijistatic\.com\//.test(source));
+  const sources=icons.sourcesFor(source);assert.ok(sources.length>0);
+  for(const upstream of sources)assert.equal(new URL(upstream).hostname,"huiji-public.huijistatic.com");
+}
+test("catalog replacement accepts only allowlisted online image routes",async()=>{
+  const game="/api/icon?path="+encodeURIComponent("ui/icon/004000/004034.tex");
+  const wiki="/api/icon?path="+encodeURIComponent(icons.sourcesFor("mount:4035")[0]);
+  assert.equal(await validateCatalogImages({items:[{image:game},{image:game,previewImage:wiki}]}),2);
+  await assert.rejects(validateCatalogImages({items:[{image:game,previewImage:"assets/old-preview.webp"}]}));
+  for(const image of [undefined,"assets/missing.webp","assets/../escape.webp","https://ffxivcollect.com/image.webp","/api/icon?path="+encodeURIComponent("https://example.com/icon.png"),"/api/icon?path="+encodeURIComponent("ui/icon/004000/../../secret.tex")]) await assert.rejects(validateCatalogImages({items:[{image}]}));
 });
 test("asset CLI defaults to the portable current-catalog workflow",()=>{
   const options=parseArgs([]);assert.equal(options.expandApi,false);
@@ -71,12 +76,12 @@ test("shared icon discovery accepts only the expected official asset name",()=>{
   assert.equal(extractSharedIcon(html,"https://example.com/images/frame.webp"),null);
   assert.equal(extractSharedIcon(html,"https://ffxivcollect.com/images/orchestrion.webp"),null);
 });
-test("catalog snapshot has unique keys, complete API metadata and local images",async()=>{
+test("catalog snapshot has unique keys, complete API metadata and online Huiji images",async()=>{
   const catalog=JSON.parse(await readFile(new URL("../catalog.json",import.meta.url),"utf8"));
   assert.equal(new Set(catalog.items.map(item=>item.key)).size,catalog.items.length);
   assert.ok(catalog.meta.apiSync,"The checked-in catalog must contain a complete API synchronization snapshot.");
   assert.equal(catalog.meta.apiSync.total,catalog.items.length);assert.equal(catalog.meta.apiSync.ordinaryTotal,catalog.items.filter(item=>hasOwn(COLLECTION_ENDPOINTS,item.category)).length);
-  for(const item of catalog.items){assert.match(item.image,/^assets\/[a-zA-Z0-9_-]+\.(webp|png|jpg)$/);assert.ok((await stat(new URL("../"+item.image,import.meta.url))).size>0);assert.ok(item.collect);assert.ok(item.name&&item.source);if(item.collect.data)assert.equal(item.collect.data.id,item.id);assert.ok(item.ownedRate===null||(Number.isFinite(item.ownedRate)&&item.ownedRate>=0&&item.ownedRate<=100));}
+  for(const item of catalog.items){assertOnlineImage(item.image);if(item.previewImage)assertOnlineImage(item.previewImage);assert.ok(item.collect);assert.ok(item.name&&item.source);if(item.collect.data)assert.equal(item.collect.data.id,item.id);assert.ok(item.ownedRate===null||(Number.isFinite(item.ownedRate)&&item.ownedRate>=0&&item.ownedRate<=100));}
   assert.equal(catalog.items.find(item=>item.key==="emotes-217").name,"啦哩吼舞");assert.equal(catalog.items.find(item=>item.key==="emotes-198").name,"绅士舞步");
   const ozma=catalog.items.find(item=>item.key==="mounts-186");assert.equal(ozma.collect.data.item_id,24626);assert.ok(ozma.enhancedDescription.length>20);
 });

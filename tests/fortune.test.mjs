@@ -259,6 +259,7 @@ test("fortune: modal locks the opening mode, allows repeats and resets on close/
     assert.equal(h.json("indexRequests").length, 0, "opening must not pre-draw");
     assert.match(h.nodes["#modal-root"].innerHTML, /role="dialog" aria-modal="true"/);
     assert.match(h.nodes["#modal-root"].innerHTML, /class="modal fortune-dialog"/);
+    assert(!h.nodes["#modal-root"].innerHTML.includes("is-revealing"), "opening must not animate an undrawn result");
     assert.equal(h.nodes["#app"].inert, true);
     h.setMode(mode === "day" ? "night" : "day");
     h.click("fortune-draw");
@@ -267,10 +268,12 @@ test("fortune: modal locks the opening mode, allows repeats and resets on close/
     assert(h.nodes["#modal-root"].innerHTML.includes('data-fortune-mode="' + mode + '"'));
     assert.match(h.nodes["#modal-root"].innerHTML, /aria-live="polite" aria-atomic="true"/);
     assert.match(h.nodes["#modal-root"].innerHTML, /再抽一次/);
+    assert.match(h.nodes["#modal-root"].innerHTML, /class="fortune-stage is-revealing"/);
     h.click("fortune-draw");
     const second = h.json("fortuneState.result");
     assert.equal(second.mode, mode);
     assert.notDeepEqual(second, first);
+    assert.match(h.nodes["#modal-root"].innerHTML, /class="fortune-stage is-revealing"/);
     assert.equal(mode === "day" ? second.label : second.orientation, mode === "day" ? "凶" : "reversed");
     h.click("close-modal");
     assert.equal(h.run("fortuneState"), null);

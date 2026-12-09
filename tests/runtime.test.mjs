@@ -68,7 +68,7 @@ test("SQLite files preserve committed data, reject a second writer and produce r
 
 async function httpFixture(t){
   const sockets=new Set();
-  const image=await readFile(new URL("../assets/mounts-186.webp",import.meta.url));
+  const image=Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA","base64");
   const server=http.createServer((req,res)=>{
     if(req.url==="/wait")return;
     if(req.url==="/image"){res.writeHead(200,{"Content-Type":"image/webp"});res.end(image);return;}

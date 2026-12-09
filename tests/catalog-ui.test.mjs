@@ -279,15 +279,16 @@ check("frame missing source/tradeable stays unknown rather than false", () => {
   assert(!html.includes("<dt>可交易</dt><dd>否"));
 });
 
-check("2B API name label; optional preview accepts only local assets", () => {
-  run('showModal=(html)=>{captured=html;};catalog[0].name="2B";catalog[0].english="2B";catalog[0].collect={data:{id:0}};catalog[0].previewImage="https://outside.example/image.png";openDetail("mounts-0")');
+check("2B API name label; detail always uses the mapped online image", () => {
+  run('showModal=(html)=>{captured=html;};catalog[0].image="/api/icon?path=ui%2Ficon%2F004000%2F004034.tex";catalog[0].name="2B";catalog[0].english="2B";catalog[0].collect={data:{id:0}};catalog[0].previewImage="https://outside.example/image.png";openDetail("mounts-0")');
   const html = run("captured");
-  assert.match(html, /src="assets\/test.webp"/);
+  assert.match(html, /src="\/api\/icon\?path=ui%2Ficon%2F004000%2F004034.tex"/);
   assert(!html.includes('src="https://outside'));
   assert(!html.includes("中文名待核实"));
   assert.match(html, /API 名称/);
   run('catalog[0].previewImage="assets/local-preview.webp";openDetail("mounts-0")');
-  assert.match(run("captured"), /src="assets\/local-preview.webp"/);
+  assert.match(run("captured"), /src="\/api\/icon\?path=ui%2Ficon%2F004000%2F004034.tex"/);
+  assert(!run("captured").includes("assets/local-preview.webp"));
 });
 
 check("150ms debounce waits for IME completion", () => {

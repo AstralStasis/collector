@@ -780,7 +780,7 @@ function openDetail(key, remember = true) {
   const owned = ownedKeys.has(key),
     wish = wishlistKeys.has(key),
     plan = planKeys.has(key);
-  const detailImage = typeof x.previewImage === "string" && /^\/?assets\//.test(x.previewImage) ? x.previewImage : x.image;
+  const detailImage = x.image;
   showModal(
     `<div class="detail-art ${["emotes", "orchestrions", "relics", "ultimates", "tools", "bardings", "cards", "facewear", "fashions", "frames"].includes(x.category) ? "icon-detail" : ""}" style="--item-color:${itemColor(x)}"><img src="${esc(detailImage)}" alt="${esc(x.name)}"></div><div class="detail-content"><span class="tag">${categories[x.category].name} · PATCH ${esc(x.patch)}</span><h2 id="modal-title">${esc(x.name)}</h2><span class="english">${x.name === x.english ? (optional(x.collect, entry => entry.data) ? "API 名称" : "原始名称") : esc(x.english)}</span>${x.series ? `<div class="detail-equipment-meta"><span class="tag">${esc(x.series)}</span><span class="tag">${esc(itemJobs(x).join(" / "))}</span>${x.stage ? `<span class="tag">${esc(x.stage)}</span>` : ""}</div>` : ""}${x.canonicalName && x.canonicalName !== x.name ? `<p class="detail-canonical">资料库名称：${esc(x.canonicalName)}</p>` : ""}<p class="description">${esc(x.description)}</p>${collectDetailsHtml(x)}<div class="detail-source"><h3>${icon("compass")} 获取途径</h3><p>${esc(x.source)}</p>${x.command ? `<p style="margin-top:7px;color:#bfa87a">动作指令：${esc(x.command)}</p>` : ""}${collectSourcesHtml(x)}</div><div class="detail-meta"><span>${hasOwnedRate(x) ? `社区持有率 ${x.ownedRate}%` : "社区持有率：暂无数据"}</span><span>资料编号 #${x.id}</span><a href="${esc(itemSourceUrl(x))}" target="_blank" rel="noopener noreferrer">原始资料 ${icon("external")}</a>${x.nameSource ? `<a href="${esc(x.nameSource)}" target="_blank" rel="noopener noreferrer">中文名依据 ${icon("external")}</a>` : ""}</div><div class="detail-actions"><button class="primary-btn" data-action="owned-toggle" data-key="${esc(x.key)}">${icon(owned ? "checkcircle" : "plus")} ${owned ? "已收藏 · 点击取消" : "标记为已收藏"}</button><button class="secondary-btn" data-action="wish-toggle" data-key="${esc(x.key)}" ${owned ? "disabled" : ""}>${icon("heart")} ${wish ? "移出心愿单" : "加入心愿单"}</button><button class="secondary-btn" data-action="plan-toggle" data-key="${esc(x.key)}">${icon("route")} ${plan ? "移出收集计划" : "加入收集计划"}</button></div><p class="detail-note">资料供规划参考，获取条件以游戏内为准。武器与工具按物品独立记录；系列筛选不代表已收录每一中间强化阶段。中文名称未核实时保留英文。持有率仅在来源提供时显示，不代表掉落率。</p></div>`,
     "detail",
@@ -808,6 +808,10 @@ function openAbout() {
 }
 // Newest website changes first; these announcements are shared by every archive.
 const siteAnnouncements = [
+  {
+    date: "2026-12-09", title: "在线藏品图标与抽取揭晓动效",
+    text: "藏品图片统一改用灰机在线游戏图标，列表、心愿单、计划与详情保持一致。塔罗翻牌与御签展开加入轻量揭晓动效，解读文字随后渐显；系统减少动态时直接显示结果，收藏与账号数据保持原样。",
+  },
   {
     date: "2026-11-29", title: "御签与塔罗灵感上线",
     text: "首页新增随日夜主题变化的御签与塔罗入口，提供原创签语和反思提示；统一界面字号、顶栏控件与卡片标签，藏品类型紧随版本显示。抽取仅在本机进行，不改动收藏档案。",
@@ -932,7 +936,7 @@ function renderFortune() {
   const references = day
     ? `参考<a href="https://www.senso-ji.jp/faq/" target="_blank" rel="noopener noreferrer">浅草寺御签介绍</a>的观音百签传统；本站使用七档自定义模拟：大吉 17%、吉 35%、半吉 5%、小吉 4%、末小吉 3%、末吉 6%、凶 30%，不代表浅草寺实际签筒配比，不对应具体签号或签诗。签语与行动提示由本站原创。`
     : `采用 Rider–Waite–Smith 的二十二张大阿卡纳次序（力量 VIII、正义 XI）；每张等概率，正逆位各半。牌面为本站绘制的符号示意，解读为本站原创。<a href="https://www.vam.ac.uk/articles/tarot-cards" target="_blank" rel="noopener noreferrer">V&amp;A 塔罗历史</a>与<a href="https://collections.vam.ac.uk/item/O1028247" target="_blank" rel="noopener noreferrer">RWS 馆藏记录</a>。`;
-  showModal(`<div class="simple-modal fortune-modal" data-fortune-mode="${mode}"><div class="eyebrow">${day ? "ASAKUSA · OMIKUJI" : "RIDER–WAITE–SMITH · MAJOR ARCANA"}</div><h2 id="modal-title">${day ? "浅草御签" : "塔罗占卜"}</h2><p class="fortune-intro">${day ? "一纸签语，给今天一点温柔的提醒。" : "一张牌，一个重新看待旅途的角度。"}</p><div class="fortune-stage">${artwork}${reading}</div><div class="fortune-actions"><button type="button" class="primary-btn" data-action="fortune-draw">${icon(result ? "refresh" : "sparkles")}${result ? "再抽一次" : day ? "抽一枚御签" : "翻开一张牌"}</button><button type="button" class="text-btn" data-action="close-modal">收好此刻的心意</button></div><p class="fortune-note">本机随机抽取，仅作文化体验与自我反思；不会改变游戏掉率，也不写入收藏档案。</p><details class="fortune-references"><summary>文化参考与抽取规则</summary><p>${references}</p></details></div>`, "fortune", "fortune-dialog");
+  showModal(`<div class="simple-modal fortune-modal" data-fortune-mode="${mode}"><div class="eyebrow">${day ? "ASAKUSA · OMIKUJI" : "RIDER–WAITE–SMITH · MAJOR ARCANA"}</div><h2 id="modal-title">${day ? "浅草御签" : "塔罗占卜"}</h2><p class="fortune-intro">${day ? "一纸签语，给今天一点温柔的提醒。" : "一张牌，一个重新看待旅途的角度。"}</p><div class="fortune-stage${result ? " is-revealing" : ""}">${artwork}${reading}</div><div class="fortune-actions"><button type="button" class="primary-btn" data-action="fortune-draw">${icon(result ? "refresh" : "sparkles")}${result ? "再抽一次" : day ? "抽一枚御签" : "翻开一张牌"}</button><button type="button" class="text-btn" data-action="close-modal">收好此刻的心意</button></div><p class="fortune-note">本机随机抽取，仅作文化体验与自我反思；不会改变游戏掉率，也不写入收藏档案。</p><details class="fortune-references"><summary>文化参考与抽取规则</summary><p>${references}</p></details></div>`, "fortune", "fortune-dialog");
 }
 
 function openPlanner() {

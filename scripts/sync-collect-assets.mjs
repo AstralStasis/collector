@@ -4,13 +4,14 @@ import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { delay } from "../server/runtime.mjs";
 import fetch, { timeoutSignal } from "./http.mjs";
+import { mapCatalogImages } from "../server/huiji-icons.mjs";
 
 const { readFile, readdir, mkdir, writeFile, rename } = fs;
 
-// Build-time helper only: application runtime always serves the local image paths.
+// Build-time helper: maps collectible images to online Huiji icon routes; downloads no images.
 // node scripts/sync-collect-assets.mjs [--expand-api --api-cache data/collect-cache]
 // node scripts/sync-collect-assets.mjs --catalog catalog.json [--offline]
-// --frame-previews additionally downloads the original PNG portrait previews.
+// --frame-previews remains accepted for compatibility; previews use online game icons.
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 export const API_CATEGORIES = Object.freeze({ mounts: "mounts", minions: "minions", emotes: "emotes", orchestrions: "orchestrions", bardings: "bardings", "triad-cards": "cards", facewear: "facewear", fashions: "fashions", frames: "frames" });
 const SHARED = { frames: "https://ffxivcollect.com/images/frame.webp", orchestrions: "https://ffxivcollect.com/images/orchestrion.webp" };
@@ -187,124 +188,35 @@ async function inspectLocal(image, options) {
 }
 
 export async function syncAssets(options, log = message => console.log(message)) {
-  const catalog = options.catalogData || await readJson(options.catalog);
+  let catalog = options.catalogData || await readJson(options.catalog);
   if (!Array.isArray(catalog.items)) throw new Error("Catalog must contain an items array");
-  const api = options.apiData || await loadApiCache(options.apiCache);
-  if (options.expandApi && Object.keys(api).length !== Object.keys(API_CATEGORIES).length) throw new Error("All nine complete English API caches are required for expansion");
-  const requests = buildAssetRequests(api, catalog.items, options);
-  const manifestFile = path.join(options.cacheDir, "url-cache.json"), mapFile = path.join(options.cacheDir, "image-map.json"), reportFile = path.join(options.cacheDir, "sync-report.json");
-  const manifest = await readJson(manifestFile, { version: 1, urls: {} });
-  const priorMap = await readJson(mapFile, {});
-  const imageMap = {}, urls = new Map(), failures = [];
-  let reusedEntries = 0, completed = 0, downloadedBytes = 0;
-  const assetInfo = new Map();
-  async function inspect(image) {
-    if (!image) return null;
-    if (!assetInfo.has(image)) assetInfo.set(image, await inspectLocal(image, options));
-    return assetInfo.get(image);
-  }
-  function queue(item, role, source, desiredImage) {
-    if (!source) { failures.push({ key: item.key, role, error: "No remote source for missing local image" }); return; }
-    const url = canonicalUrl(source);
-    if (!urls.has(url)) urls.set(url, { url, source, targets: [], desiredImage, shared: item.shared && role === "image", category: item.category, key: item.key, role });
-    urls.get(url).targets.push({ key: item.key, role, originalImage: source });
-  }
-  for (const item of requests) {
-    const local = await inspect(item.image);
-    const previous = priorMap[item.key] || {};
-    if (local) {
-      imageMap[item.key] = { ...local, originalImage: item.originalImage, reused: true };
-      reusedEntries++;
-      if (item.originalImage) manifest.urls[canonicalUrl(item.originalImage)] = { ...local, originalImage: item.originalImage };
-    } else {
-      imageMap[item.key] = { originalImage: item.originalImage };
-      queue(item, "image", item.sourceUrl, item.image);
+  if (options.expandApi) {
+    const api = options.apiData || await loadApiCache(options.apiCache);
+    if (Object.keys(api).length !== Object.keys(API_CATEGORIES).length) throw new Error("All nine complete English API caches are required for expansion");
+    const byKey = new Map(catalog.items.map(item => [item.key || item.category + "-" + item.id, item]));
+    for (const [endpoint, category] of Object.entries(API_CATEGORIES)) {
+      for (const data of api[endpoint] || []) {
+        const key = category + "-" + data.id;
+        if ((key === "mounts-419" || key === "minions-560") && !byKey.has(key)) continue;
+        const previous = byKey.get(key) || {};
+        byKey.set(key, { ...previous, key, category, id: data.id, collect: { ...previous.collect, data } });
+      }
     }
-    if (item.previewOriginalImage) imageMap[item.key].previewOriginalImage = item.previewOriginalImage;
-    const preview = await inspect(item.previewImage || previous.previewImage);
-    if (preview) imageMap[item.key].previewImage = preview.image;
-    else if (item.downloadPreview) queue(item, "previewImage", item.previewOriginalImage, "");
+    catalog = { ...catalog, items: [...byKey.values()] };
   }
-  const pending = [];
-  for (const request of urls.values()) {
-    const cached = manifest.urls[request.url];
-    const local = cached && await inspect(cached.image);
-    if (local) {
-      for (const target of request.targets) {
-        if (target.role === "image") { Object.assign(imageMap[target.key], local, { originalImage: target.originalImage, reused: true }); reusedEntries++; }
-        else imageMap[target.key].previewImage = local.image;
-      }
-    } else pending.push(request);
+  const mapped = mapCatalogImages(catalog);
+  const imageMap = Object.fromEntries(mapped.items.map(item => [item.key || item.category + "-" + item.id, { image: item.image, ...(item.previewImage ? { previewImage: item.previewImage } : {}) }]));
+  const report = { entries: mapped.items.length, mapped: mapped.items.length, uniqueIcons: new Set(mapped.items.map(item => item.image)).size, downloaded: 0, downloadedBytes: 0, missing: [], failures: [], imageMap };
+  if (!options.dryRun && options.cacheDir) {
+    await atomicJson(path.join(options.cacheDir, "image-map.json"), imageMap);
+    await atomicJson(path.join(options.cacheDir, "sync-report.json"), { ...report, imageMap: undefined });
   }
-  const summary = { entries: requests.length, reusedEntries, uniqueDownloads: pending.length, previewDownloads: pending.filter(x => x.role === "previewImage").length, concurrency: options.concurrency, excluded: ["mounts-419", "minions-560"] };
-  log(JSON.stringify({ event: "plan", ...summary }));
-  if (options.dryRun) return { ...summary, pending: pending.map(x => ({ url: x.source, keys: x.targets.map(t => t.key), role: x.role })) };
-  await mkdir(options.assetsDir, { recursive: true });
-  await mkdir(options.cacheDir, { recursive: true });
-  let saving = Promise.resolve();
-  const persist = () => { saving = saving.then(() => atomicJson(manifestFile, manifest)).then(() => atomicJson(mapFile, imageMap)); return saving; };
-  await persist();
-  await mapLimit(pending, options.concurrency, async request => {
-    try {
-      if (options.offline) throw new Error("Offline mode: image is not cached locally");
-      const download = await downloadImage(request.source, { retries: options.retries, timeout: options.timeout, onRetry: info => log(JSON.stringify({ event: "retry", ...info })) });
-      let name;
-      if (request.desiredImage && !/^https?:/.test(request.desiredImage)) name = path.basename(request.desiredImage, path.extname(request.desiredImage)) + download.extension;
-      else if (request.shared) name = `collect-${request.category}${download.extension}`;
-      else name = `collect-${request.key}${request.role === "previewImage" ? "-preview" : ""}${download.extension}`;
-      const image = "assets/" + name, filename = path.join(options.assetsDir, name);
-      try { await writeFile(filename, download.data, { flag: "wx" }); }
-      catch (error) {
-        if (error.code !== "EEXIST") throw error;
-        const existing = await inspectLocal(image, options);
-        if (!existing || existing.sha256 !== download.sha256) throw new Error(`Refusing to overwrite existing image ${image}`);
-      }
-      const metadata = { image, originalImage: request.source, bytes: download.data.length, sha256: download.sha256, format: download.format, contentType: download.contentType, status: download.status, attempts: download.attempts, responseUrl: download.responseUrl };
-      manifest.urls[request.url] = metadata;
-      assetInfo.set(image, metadata);
-      for (const target of request.targets) {
-        if (target.role === "image") Object.assign(imageMap[target.key], metadata, { originalImage: target.originalImage, reused: false });
-        else imageMap[target.key].previewImage = image;
-      }
-      downloadedBytes += download.data.length;
-      completed++;
-      if (completed % 25 === 0 || completed === pending.length) { log(JSON.stringify({ event: "progress", downloaded: completed, planned: pending.length, bytes: downloadedBytes })); await persist(); }
-    } catch (error) {
-      failures.push({ url: request.source, keys: request.targets.map(x => x.key), role: request.role, error: error.message });
-      log(JSON.stringify({ event: "failure", ...failures[failures.length - 1] }));
-    }
-  });
-  await persist();
-  const missing = requests.filter(item => !imageMap[item.key] || !imageMap[item.key].image).map(item => item.key);
-  const formats = {}, uniqueFiles = new Map();
-  for (const item of Object.values(imageMap)) {
-    if (item.image) uniqueFiles.set(item.image, item);
-    if (item.previewImage && !uniqueFiles.has(item.previewImage)) uniqueFiles.set(item.previewImage, await inspect(item.previewImage));
-  }
-  let totalBytes = 0;
-  for (const item of uniqueFiles.values()) { if (item) { formats[item.format] = (formats[item.format] || 0) + 1; totalBytes += item.bytes; } }
-  const report = { ...summary, generatedAt: new Date().toISOString(), downloaded: completed, downloadedBytes, mapped: requests.length - missing.length, missing, failures, uniqueFiles: uniqueFiles.size, totalBytes, formats, mapFile };
-  await atomicJson(reportFile, report);
-  log(JSON.stringify({ event: "complete", ...report }));
-  return { ...report, imageMap };
+  log(JSON.stringify({ event: "complete", ...report, imageMap: undefined }));
+  return report;
 }
 
-export async function syncCatalogAssets({ catalog, root = projectRoot, concurrency = 4, cacheDir, offline = false, framePreviews = false, retries = 4, timeout = 45000, log = message => console.log(message) } = {}) {
-  if (!catalog || !Array.isArray(catalog.items)) throw new Error("Catalog must contain an items array");
-  const options = { ...parseArgs(["--concurrency", String(concurrency), "--retries", String(retries), "--timeout", String(timeout)]), assetsDir: path.join(path.resolve(root), "assets"), cacheDir: path.resolve(cacheDir || path.join(root, "data/collect-assets")), expandApi: false, offline, framePreviews, apiData: {} };
-  const items = await mapLimit(catalog.items, concurrency, async item => {
-    const data = (item.collect && item.collect.data) || {};
-    const local = await inspectLocal(item.image, options);
-    const source = SHARED[item.category] || (item.category === "cards" ? data.icon || data.image : data.image || data.icon) || item.originalImage || (/^https?:/.test(item.image || "") ? item.image : "");
-    let reusable = local;
-    if (!reusable && source) {
-      const stem = SHARED[item.category] ? `collect-${item.category}` : `collect-${item.key || `${item.category}-${item.id}`}`;
-      for (const extension of [".webp", ".png", ".jpg"]) { reusable = await inspectLocal(`assets/${stem}${extension}`, options); if (reusable) break; }
-    }
-    return { ...item, image: (reusable && reusable.image) || "", originalImage: local ? item.originalImage || source : source, previewOriginalImage: item.previewOriginalImage || (item.category === "frames" ? data.image : undefined) };
-  });
-  options.catalogData = { ...catalog, items };
-  return syncAssets(options, log);
+export async function syncCatalogAssets({ catalog, root = projectRoot, cacheDir, log = message => console.log(message) } = {}) {
+  return syncAssets({ catalogData: catalog, cacheDir: cacheDir || path.join(root, "data/collect-assets"), expandApi: false }, log);
 }
 
 export async function main(args = process.argv.slice(2)) {
@@ -314,6 +226,7 @@ export async function main(args = process.argv.slice(2)) {
     return;
   }
   const report = await syncAssets(options);
+  if (!options.dryRun && !options.expandApi) await atomicJson(options.catalog, mapCatalogImages(await readJson(options.catalog)));
   if ((report.failures && report.failures.length) || (report.missing && report.missing.length)) process.exitCode = 1;
   return report;
 }

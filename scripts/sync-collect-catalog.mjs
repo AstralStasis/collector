@@ -2,8 +2,9 @@ import path from "node:path";
 import {promises as fs} from "node:fs";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import fetch, {timeoutSignal} from "./http.mjs";
+import { mapCatalogImages, isOnlineIconRoute } from "../server/huiji-icons.mjs";
 
-const {readFile, writeFile, mkdir, rename, stat}=fs;
+const {readFile, writeFile, mkdir, rename}=fs;
 
 export const COLLECTION_ENDPOINTS = Object.freeze({mounts:"mounts",minions:"minions",emotes:"emotes",orchestrions:"orchestrions",bardings:"bardings",cards:"triad/cards",facewear:"facewear",fashions:"fashions",frames:"frames"});
 export const API_BASE = "https://ffxivcollect.com/api/";
@@ -131,7 +132,7 @@ export function buildCatalog(current, snapshots, {fetchedAt=new Date().toISOStri
   if(items.some(x=>!x.name || !x.source || !x.image || typeof x.patch !== "string")) throw new Error("Incomplete normalized collectible");
   const date=fetchedAt.slice(0,10);
   const meta={...current.meta,curated:false,fetchedAt:date,notice:"九类普通收藏按 FFXIV Collect API 全量列表整理；特殊装备保留既有终阶段范围。所有既有条目编号与收藏记录保持兼容，API 字段缺失明确标示，版本与可获取状态以游戏内为准。",patchNotice:"资料同步日期 "+date+"。API 分配版本不等于活动已开放；两条既有明确延后收录的季节奖励保留排除说明。中文文本存在不代表国服已经开放。",apiSync:{fetchedAt,source:API_BASE,endpointCounts:counts,deferred,equipmentMatched:equipment.filter(x=>x.collect.data).length,equipmentNotListed:equipment.filter(x=>!x.collect.data).map(x=>x.key),total:items.length,ordinaryTotal:ordinary.length,notice:"列表 count 与 results.length 及双语 ID 集合均已校验；完整原始条目保存在 collect.data。肖像 API 不提供获取来源，盾牌 API 未覆盖不视为无持有者。"},equipment:{...current.meta.equipment,apiFetchedAt:date,ownershipSource:API_BASE+"relics",notice:`保留六代战职肝武终阶段、七个绝本武器系列与五个生产采集工具系列，共${equipment.length}件。按游戏物品ID匹配API，未单列的${equipment.filter(x=>!x.collect.data).length}件保留原资料与空持有率。不包含全部中间强化阶段。`},mindmap:{...current.meta.mindmap,notice:"按思维导图组织收藏类型与兑换路径，九类普通收藏覆盖同步时API完整列表（明确延后季节奖励除外），装备为既有终阶段收录。兑换独占仅表示API所列来源均为对应货币兑换，不推断游戏绝对独占。"}};
-  return {meta,items};
+  return mapCatalogImages({meta,items});
 }
 async function readJson(filename){return JSON.parse((await readFile(filename,"utf8")).replace(/^\uFEFF/,""));}
 async function fetchList(endpoint,language,cacheDirectory) {
@@ -149,12 +150,10 @@ export async function loadSnapshots({cacheDirectory,offline=false}) {
   }
   return snapshots;
 }
-export async function validateCatalogImages(catalog, root) {
-  const images=new Set(catalog.items.map(item=>item.image));
+export async function validateCatalogImages(catalog) {
+  const images=new Set(catalog.items.flatMap(item=>[item.image, ...(item.previewImage ? [item.previewImage] : [])]));
   for(const image of images) {
-    if(typeof image !== "string" || !/^assets\/[A-Za-z0-9._-]+\.(?:webp|png|jpg)$/.test(image)) throw new Error("Catalog image is not a supported local asset: "+image);
-    const info=await stat(path.join(root,image)).catch(()=>null);
-    if(!info || !info.isFile() || info.size === 0) throw new Error("Catalog image is missing or empty: "+image);
+    if(!isOnlineIconRoute(image)) throw new Error("Catalog image is not a valid online icon route: "+image);
   }
   return images.size;
 }

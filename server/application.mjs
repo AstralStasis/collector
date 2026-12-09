@@ -12,6 +12,7 @@ import { credentials, revisionOf } from "./validation.mjs";
 import { hashPassword, verifyPassword } from "./auth.mjs";
 import { validateAuthDeployment } from "./auth-config.mjs";
 import { createFF14WebAuth } from "./ff14web-auth.mjs";
+import iconServices from "./icon-service.cjs";
 const cookieName="eorzea_session";
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml"};
 function json(res,status,body,headers={}) { res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers});res.end(JSON.stringify(body)); }
@@ -61,6 +62,7 @@ function readJson(req, limit=1024*1024) {
 }
 const safeEqual=(a,b)=>typeof a==="string"&&typeof b==="string"&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export async function createApplication({root,databasePath=path.join(root,"data/eorzea.sqlite"),databaseConfig,authConfig={mode:"local"},publicOrigin="",secureCookies=false,logger=console,authLimit=20}={}) {
+  const iconService=iconServices.createIconService();
   const selectedDatabase=databaseConfig == null ? {client:"sqlite",filename:databasePath} : databaseConfig;
   validateAuthDeployment(authConfig,{databaseConfig:selectedDatabase,publicOrigin,secureCookies});
   const store=await createStore(selectedDatabase);
@@ -131,6 +133,16 @@ export async function createApplication({root,databasePath=path.join(root,"data/
   };
   async function api(req,res,url,pathname) {
     const method=req.method;
+    if(pathname==="/api/icon"){
+      if(!["GET","HEAD"].includes(method)){res.setHeader("Allow","GET, HEAD");throw new ApiError(405,"method_not_allowed","请求方式不支持。");}
+      const assetPath=url.searchParams.get("path");
+      if(!iconServices.sourcesFor(assetPath).length)throw new ApiError(400,"invalid_icon","无效的图标地址。");
+      const image=await new Promise((resolve,reject)=>iconService.load(assetPath,(error,value)=>error?reject(new ApiError(502,"icon_unavailable","灰机图标服务暂不可用。")):resolve(value)));
+      if(res.destroyed||res.finished)return;
+      const headers={"Content-Type":"image/png","Cache-Control":"public, max-age=86400",ETag:image.etag};
+      if(req.headers["if-none-match"]===image.etag){res.writeHead(304,headers);return res.end();}
+      res.writeHead(200,{...headers,"Content-Length":image.body.length});return res.end(method==="HEAD"?undefined:image.body);
+    }
     if(pathname==="/api/health"&&method==="GET"){
       try{return json(res,200,{ok:true,...(await store.health())});}
       catch{throw new ApiError(503,"database_unavailable","数据库暂时不可用。");}

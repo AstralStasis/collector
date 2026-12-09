@@ -5,7 +5,7 @@ import { MySQLArchiveStore } from "../server/mysql-store.mjs";
 import { COLLECTOR_TABLES, validateTablePrefix, collectorTableIdentifiers, renderCollectorMigration, preflightCollectorSchema } from "../server/mysql-schema.mjs";
 
 const database = "collector_test";
-const template = ["001_initial.sql", "002_external_auth.sql"].map(name => readFileSync(new URL("../database/mysql/" + name, import.meta.url), "utf8")).join("\n");
+const template = ["001_initial.sql", "002_external_auth.sql"].map(name => readFileSync(new URL("../database/mysql/" + name, import.meta.url), "utf8").replace(/\r\n?/g, "\n")).join("\n");
 const storeSource = readFileSync(new URL("../server/mysql-store.mjs", import.meta.url), "utf8");
 
 // Build independent metadata from the migration template, rather than importing
