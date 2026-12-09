@@ -19,13 +19,46 @@ function harness(initialMode = "night") {
   const effects = { network: [], sync: [], storage: [], math: 0, timers: [] };
   const listeners = {}, nodes = {}, bodyClasses = new Set();
   let mode = initialMode, document;
+  function refreshFortuneNodes() {
+    const root = nodes["#modal-root"];
+    for (const selector of ['#modal-root .fortune-stage', '#modal-root [data-action="fortune-draw"]']) delete nodes[selector];
+    if (!root.innerHTML) return;
+    nodes[".modal"] = node(".modal");
+    const stageMatch = root.innerHTML.match(/<div class="(fortune-stage[^"]*)">([\s\S]*?)<\/div><div class="fortune-actions">/);
+    if (!stageMatch) return;
+    const stage = node("fortune-stage");
+    let stageClass = stageMatch[1], stageHtml = stageMatch[2];
+    const updateStage = () => root.replaceHtml(root.innerHTML.replace(/<div class="fortune-stage[^"]*">[\s\S]*?<\/div><div class="fortune-actions">/, () => `<div class="${stageClass}">${stageHtml}</div><div class="fortune-actions">`));
+    Object.defineProperties(stage, {
+      innerHTML: { get() { return stageHtml; }, set(value) { stageHtml = value; stage.writes++; updateStage(); } },
+      className: { get() { return stageClass; }, set(value) { stageClass = value; updateStage(); } },
+    });
+    stage.classList = {
+      add(value) { stage.className = [...new Set(stageClass.split(" ").concat(value))].join(" "); },
+      remove(value) { stage.className = stageClass.split(" ").filter(name => name !== value).join(" "); },
+      toggle(value, force) {
+        const enabled = force === undefined ? !stageClass.split(" ").includes(value) : force;
+        if (enabled) this.add(value); else this.remove(value);
+        return enabled;
+      },
+    };
+    nodes['#modal-root .fortune-stage'] = stage;
+    const button = node("fortune-draw");
+    let buttonHtml = root.innerHTML.match(/<button\b[^>]*data-action="fortune-draw"[^>]*>([\s\S]*?)<\/button>/)[1];
+    Object.defineProperty(button, "innerHTML", {
+      get() { return buttonHtml; },
+      set(value) { buttonHtml = value; button.writes++; root.replaceHtml(root.innerHTML.replace(/(<button\b[^>]*data-action="fortune-draw"[^>]*>)[\s\S]*?<\/button>/, (_, opening) => opening + value + "</button>")); },
+    });
+    nodes['#modal-root [data-action="fortune-draw"]'] = button;
+  }
   function node(name) {
     let html = "";
     const classes = new Set();
     return {
       name, textContent: "", value: "", inert: false, isConnected: true, writes: 0, focused: 0,
       get innerHTML() { return html; },
-      set innerHTML(value) { html = value; this.writes++; },
+      set innerHTML(value) { html = value; this.writes++; if (name === "#modal-root") refreshFortuneNodes(); },
+      replaceHtml(value) { html = value; },
       classList: { add(value) { classes.add(value); }, remove(value) { classes.delete(value); } },
       setAttribute() {}, removeAttribute() {}, getAttribute() { return null; },
       querySelectorAll() { return []; },
@@ -38,7 +71,7 @@ function harness(initialMode = "night") {
   document = {
     activeElement: nodes.opener,
     body: { classList: { add(value) { bodyClasses.add(value); }, remove(value) { bodyClasses.delete(value); } } },
-    querySelector(selector) { return nodes[selector] || nodes.other; },
+    querySelector(selector) { return nodes[selector] || (selector.startsWith("#modal-root ") ? null : nodes.other); },
     querySelectorAll() { return []; },
     addEventListener(name, handler) { (listeners[name] || (listeners[name] = [])).push(handler); },
   };
@@ -261,16 +294,34 @@ test("fortune: modal locks the opening mode, allows repeats and resets on close/
     assert.match(h.nodes["#modal-root"].innerHTML, /class="modal fortune-dialog"/);
     assert(!h.nodes["#modal-root"].innerHTML.includes("is-revealing"), "opening must not animate an undrawn result");
     assert.equal(h.nodes["#app"].inert, true);
+    const modal = h.nodes[".modal"], stage = h.nodes['#modal-root .fortune-stage'];
+    const rootWrites = h.nodes["#modal-root"].writes, modalFocuses = modal.focused;
+    const stageBefore = stage.innerHTML;
+    h.document.activeElement = h.nodes['#modal-root [data-action="fortune-draw"]'];
+    const drawFocus = h.document.activeElement;
     h.setMode(mode === "day" ? "night" : "day");
     h.click("fortune-draw");
+    assert.equal(h.nodes["#modal-root"].writes, rootWrites, "drawing must not replace the modal root");
+    assert.equal(h.nodes[".modal"], modal, "dialog identity must survive the first draw");
+    assert.equal(h.nodes['#modal-root .fortune-stage'], stage);
+    assert.notEqual(stage.innerHTML, stageBefore);
+    assert.equal(modal.focused, modalFocuses, "drawing must not refocus the dialog");
+    assert.equal(h.document.activeElement, drawFocus, "draw button focus must be preserved");
     const first = h.json("fortuneState.result");
     assert.equal(first.mode, mode);
     assert(h.nodes["#modal-root"].innerHTML.includes('data-fortune-mode="' + mode + '"'));
     assert.match(h.nodes["#modal-root"].innerHTML, /aria-live="polite" aria-atomic="true"/);
     assert.match(h.nodes["#modal-root"].innerHTML, /再抽一次/);
     assert.match(h.nodes["#modal-root"].innerHTML, /class="fortune-stage is-revealing"/);
+    const firstStage = stage.innerHTML;
     h.click("fortune-draw");
     const second = h.json("fortuneState.result");
+    assert.equal(h.nodes["#modal-root"].writes, rootWrites, "repeated draws must not rebuild the modal");
+    assert.equal(h.nodes[".modal"], modal);
+    assert.equal(h.nodes['#modal-root .fortune-stage'], stage);
+    assert.notEqual(stage.innerHTML, firstStage, "the existing stage must show the new card or slip");
+    assert.equal(modal.focused, modalFocuses);
+    assert.equal(h.document.activeElement, drawFocus);
     assert.equal(second.mode, mode);
     assert.notDeepEqual(second, first);
     assert.match(h.nodes["#modal-root"].innerHTML, /class="fortune-stage is-revealing"/);
@@ -316,7 +367,10 @@ test("fortune: rendered day and night readings escape hostile text in every resu
     for (const field of fields) h.context.hostileResult[field] = payload + field;
     h.run('fortuneState={mode:hostileResult.mode,result:hostileResult};renderFortune();');
     const html = h.nodes["#modal-root"].innerHTML;
-    assert(!html.includes("<img"));
+    const portraits = html.match(/<img\b[^>]*>/g) || [];
+    assert.equal(portraits.length, mode === "night" ? 1 : 0);
+    if (mode === "night") assert.match(portraits[0], /^<img class="fortune-ffxiv-portrait" src="\/api\/icon\?path=ui%2Ficon%2F088000%2F\d{6}\.tex" alt="" width="104" height="128">$/);
+    assert(!html.includes('<img src=x'));
     assert(!html.includes("<script>"));
     for (const field of fields) assert(html.includes(escaped(payload + field)), field + " must be escaped");
     if (mode === "night") {
@@ -326,6 +380,29 @@ test("fortune: rendered day and night readings escape hostile text in every resu
     }
     assertLocal(h);
   }
+});
+
+test("fortune: all 22 tarot results render distinct fixed FF14 portraits in the same dialog", () => {
+  const h = harness("night"), sources = new Set();
+  h.setPicks(Array.from({ length: 22 }, (_, index) => [index, index % 2]).reduce((all, pair) => all.concat(pair), []));
+  h.click("fortune");
+  const modal = h.nodes[".modal"], writes = h.nodes["#modal-root"].writes;
+  for (let index = 0; index < 22; index++) {
+    h.click("fortune-draw");
+    const html = h.nodes['#modal-root .fortune-stage'].innerHTML;
+    const match = html.match(/<img class="fortune-ffxiv-portrait" src="([^"]+)" alt="" width="104" height="128">/);
+    assert(match, "FF14 portrait for arcana " + index);
+    const route = new URL(match[1], "http://collector.test");
+    assert.equal(route.pathname, "/api/icon");
+    assert.deepEqual([...route.searchParams.keys()], ["path"]);
+    assert.match(route.searchParams.get("path"), /^ui\/icon\/088000\/088\d{3}\.tex$/);
+    sources.add(match[1]);
+    assert.match(html, /class="fortune-portrait-name">[^<]+<\/small>/);
+    assert.equal(h.nodes[".modal"], modal);
+    assert.equal(h.nodes["#modal-root"].writes, writes);
+  }
+  assert.equal(sources.size, 22, "each arcana has its own FF14 portrait");
+  assertLocal(h);
 });
 
 test("fortune: stale draw actions and unknown actions cannot create or replace a modal", () => {

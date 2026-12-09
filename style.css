@@ -4815,11 +4815,25 @@ html[data-theme] .fortune-modal .fortune-tarot span {
 html[data-theme] .fortune-card-symbol {
   display: grid;
   place-items: center;
-  width: 94px;
-  height: 94px;
-  border: 1px solid #8b714e;
-  border-radius: 50%;
-  box-shadow: 0 0 0 8px #ead7b009;
+  width: 104px;
+  height: 128px;
+  border: 1px solid #bfa26a;
+  border-radius: 4px;
+  background: #101c2c;
+  box-shadow: 0 0 0 4px #ead7b009;
+}
+html[data-theme] .fortune-ffxiv-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 3px;
+}
+html[data-theme] .fortune-portrait-name {
+  color: #d5be91;
+  font-size: .75rem;
+  line-height: 1.4;
+  letter-spacing: .04em;
 }
 
 html[data-theme] .fortune-card-symbol svg {
@@ -4832,7 +4846,7 @@ html[data-theme] .fortune-card-symbol.is-reversed {
   transform: rotate(180deg);
 }
 
-/* Each draw replaces the stage, so these one-shot reveals replay without timers. */
+/* Each draw replaces only the stage contents; the dialog and backdrop stay mounted. */
 html[data-theme] .fortune-stage { perspective: 900px; }
 html[data-theme] .fortune-stage.is-revealing .fortune-tarot {
   animation: fortune-card-reveal 850ms cubic-bezier(.2, .7, .2, 1) both;
@@ -4853,9 +4867,6 @@ html[data-theme] .fortune-stage.is-revealing :is(.fortune-tarot, .fortune-slip):
   background: linear-gradient(115deg, transparent 35%, #fff4cf66 50%, transparent 65%);
   animation: fortune-card-shine 950ms 180ms ease-out both;
 }
-html[data-theme] .fortune-stage.is-revealing .fortune-reading {
-  animation: fortune-reading-reveal 450ms 380ms ease-out both;
-}
 @keyframes fortune-card-reveal {
   0% { opacity: 0; transform: translateY(14px) rotateY(-100deg) scale(.94); }
   28% { opacity: 1; }
@@ -4873,10 +4884,6 @@ html[data-theme] .fortune-stage.is-revealing .fortune-reading {
   0% { opacity: 0; transform: translateX(-110%); }
   25% { opacity: .8; }
   100% { opacity: 0; transform: translateX(110%); }
-}
-@keyframes fortune-reading-reveal {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] .fortune-stage.is-revealing :is(.fortune-tarot, .fortune-slip, .fortune-reading) {

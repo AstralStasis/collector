@@ -810,7 +810,7 @@ function openAbout() {
 const siteAnnouncements = [
   {
     date: "2026-12-09", title: "在线藏品图标与抽取揭晓动效",
-    text: "藏品图片统一改用灰机在线游戏图标，列表、心愿单、计划与详情保持一致。塔罗翻牌与御签展开加入轻量揭晓动效，解读文字随后渐显；系统减少动态时直接显示结果，收藏与账号数据保持原样。",
+    text: "藏品图片统一改用灰机在线游戏图标，列表、心愿单、计划与详情保持一致。塔罗翻牌与御签展开加入轻量揭晓动效，抽取时弹窗保持稳定，仅牌面播放动效；塔罗搭配 FF14 幻卡肖像。系统减少动态时直接显示结果，收藏与账号数据保持原样。",
   },
   {
     date: "2026-11-29", title: "御签与塔罗灵感上线",
@@ -926,16 +926,26 @@ function renderFortune() {
   if (!fortuneState) return;
   const mode = fortuneState.mode, day = mode === "day", result = fortuneState.result;
   const roman = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
-  const symbols = ["feather", "sparkles", "moon", "heart", "trophy", "book", "heart", "compass", "star", "feather", "refresh", "sword", "clock", "feather", "route", "lock", "sparkles", "star", "moon", "sun", "bell", "compass"];
+  const portraits = [["光之战士",88068],["雅·修特拉",88049],["妮美雅",88396],["敏菲利亚",88056],["艾默里克",88096],["路易索瓦",88060],["阿尔菲诺与阿莉塞",88059],["劳班",88067],["奥尔什方",88095],["于里昂热",88050],["奥修昂",88400],["哈罗妮",88397],["桑克瑞德",88046],["零",88467],["琳",88313],["佐迪亚克",88344],["巴哈姆特",88061],["希斯拉德",88342],["希瓦",88055],["海德林",88345],["讴歌终结之物",88356],["光之战士（暗影）",88304]];
+  const portrait = portraits[!day && result ? result.number : 0] || portraits[0];
+  const portraitPath = String(portrait[1]).padStart(6, "0");
   const artwork = day
     ? `<div class="fortune-slip" aria-hidden="true"><span class="fortune-seal">日和御签</span><strong>${result ? esc(result.label) : "结一份好缘"}</strong><span class="fortune-slip-knot">縁</span></div>`
-    : `<div class="fortune-tarot" aria-hidden="true"><span class="fortune-card-number">${result ? esc(roman[result.number]) : "✦"}</span><div class="fortune-card-symbol ${result && result.orientation === "reversed" ? "is-reversed" : ""}">${icon(result ? symbols[result.number] : "star")}</div><strong>${result ? esc(result.name) : "星月之间"}</strong><span>${result ? esc(result.orientation === "reversed" ? "逆位" : "正位") : "ARCANA"}</span></div>`;
+    : `<div class="fortune-tarot" aria-hidden="true"><span class="fortune-card-number">${result ? esc(roman[result.number]) : "✦"}</span><div class="fortune-card-symbol ${result && result.orientation === "reversed" ? "is-reversed" : ""}"><img class="fortune-ffxiv-portrait" src="/api/icon?path=${encodeURIComponent("ui/icon/088000/" + portraitPath + ".tex")}" alt="" width="104" height="128"></div><small class="fortune-portrait-name">${esc(portrait[0])}</small><strong>${result ? esc(result.name) : "星月之间"}</strong><span>${result ? esc(result.orientation === "reversed" ? "逆位" : "正位") : "ARCANA"}</span></div>`;
   const reading = result
     ? `<div class="fortune-reading" aria-live="polite" aria-atomic="true"><span class="fortune-overline">${day ? "今日签语" : esc(result.keyword)}</span><h3>${day ? esc(result.label) : esc(result.name) + " · " + (result.orientation === "reversed" ? "逆位" : "正位")}</h3><p>${esc(result.message)}</p>${day ? `<p class="fortune-hint">${esc(result.hint)}</p>` : ""}</div>`
     : `<div class="fortune-reading"><span class="fortune-overline">${day ? "ひとときの願い" : "A MOMENT FOR YOURSELF"}</span><h3>${day ? "静心片刻，抽一枚今日御签" : "为此刻的自己，翻开一张牌"}</h3><p>${day ? "想一件心愿，让这一枚签带来一点旅途灵感。" : "想一个值得思考的问题，从二十二张大阿卡纳中抽取一张。"}</p></div>`;
   const references = day
     ? `参考<a href="https://www.senso-ji.jp/faq/" target="_blank" rel="noopener noreferrer">浅草寺御签介绍</a>的观音百签传统；本站使用七档自定义模拟：大吉 17%、吉 35%、半吉 5%、小吉 4%、末小吉 3%、末吉 6%、凶 30%，不代表浅草寺实际签筒配比，不对应具体签号或签诗。签语与行动提示由本站原创。`
-    : `采用 Rider–Waite–Smith 的二十二张大阿卡纳次序（力量 VIII、正义 XI）；每张等概率，正逆位各半。牌面为本站绘制的符号示意，解读为本站原创。<a href="https://www.vam.ac.uk/articles/tarot-cards" target="_blank" rel="noopener noreferrer">V&amp;A 塔罗历史</a>与<a href="https://collections.vam.ac.uk/item/O1028247" target="_blank" rel="noopener noreferrer">RWS 馆藏记录</a>。`;
+    : `采用 Rider–Waite–Smith 的二十二张大阿卡纳次序（力量 VIII、正义 XI）；每张等概率，正逆位各半。牌面采用 FF14 幻卡角色与召唤兽肖像作意象搭配，并非游戏官方塔罗；解读为本站原创。<a href="https://www.vam.ac.uk/articles/tarot-cards" target="_blank" rel="noopener noreferrer">V&amp;A 塔罗历史</a>与<a href="https://collections.vam.ac.uk/item/O1028247" target="_blank" rel="noopener noreferrer">RWS 馆藏记录</a>。`;
+  const stage = $("#modal-root .fortune-stage");
+  const drawButton = $('#modal-root [data-action="fortune-draw"]');
+  if (activeModal === "fortune" && stage && drawButton) {
+    stage.classList.toggle("is-revealing", Boolean(result));
+    stage.innerHTML = artwork + reading;
+    drawButton.innerHTML = icon(result ? "refresh" : "sparkles") + (result ? "再抽一次" : day ? "抽一枚御签" : "翻开一张牌");
+    return;
+  }
   showModal(`<div class="simple-modal fortune-modal" data-fortune-mode="${mode}"><div class="eyebrow">${day ? "ASAKUSA · OMIKUJI" : "RIDER–WAITE–SMITH · MAJOR ARCANA"}</div><h2 id="modal-title">${day ? "浅草御签" : "塔罗占卜"}</h2><p class="fortune-intro">${day ? "一纸签语，给今天一点温柔的提醒。" : "一张牌，一个重新看待旅途的角度。"}</p><div class="fortune-stage${result ? " is-revealing" : ""}">${artwork}${reading}</div><div class="fortune-actions"><button type="button" class="primary-btn" data-action="fortune-draw">${icon(result ? "refresh" : "sparkles")}${result ? "再抽一次" : day ? "抽一枚御签" : "翻开一张牌"}</button><button type="button" class="text-btn" data-action="close-modal">收好此刻的心意</button></div><p class="fortune-note">本机随机抽取，仅作文化体验与自我反思；不会改变游戏掉率，也不写入收藏档案。</p><details class="fortune-references"><summary>文化参考与抽取规则</summary><p>${references}</p></details></div>`, "fortune", "fortune-dialog");
 }
 
