@@ -824,47 +824,10 @@ function openAbout() {
   );
 }
 // Newest website changes first; these announcements are shared by every archive.
-const siteAnnouncements = [
-  {
-    date: "2026-12-09", title: "在线藏品图标与抽取揭晓动效",
-    text: "藏品图片统一改用灰机在线游戏图标，列表、心愿单、计划与详情保持一致。塔罗翻牌与御签展开加入轻量揭晓动效，抽取时弹窗保持稳定，仅牌面播放动效；塔罗搭配 FF14 幻卡肖像。系统减少动态时直接显示结果，收藏与账号数据保持原样。",
-  },
-  {
-    date: "2026-11-29", title: "御签与塔罗灵感上线",
-    text: "首页新增随日夜主题变化的御签与塔罗入口，提供原创签语和反思提示；统一界面字号、顶栏控件与卡片标签，藏品类型紧随版本显示。抽取仅在本机进行，不改动收藏档案。",
-  },
-  {
-    date: "2026-11-29", title: "日夜双主题上线",
-    text: "日间是和纸、朱印与御签意象的日式占卜风格，夜间是星月、金线与牌面的西方塔罗风格，并加入轻量繁星动效。文字会随屏幕宽度自适应，系统减少动态时停止装饰动画。可在顶栏随时切换，浏览器会记住选择；主题仅改变界面，不影响账号、收藏或收集计划。",
-  },
-  {
-    date: "2026-11-29", title: "统一账号接入（可选部署模式）",
-    text: "藏馆新增可选的 FF14WEB 统一账号接入模式，由部署者配置启用后，可使用原站用户名或 UID、密码及所需的二次验证码登录。默认仍使用本地账号；统一账号不代表跨站免登录，同名旧收藏站账号不会自动合并。",
-  },
-  {
-    date: "2026-11-27", title: "专属收集计划简化",
-    text: "计划设置保留藏品分类、排除付费与心愿优先，移除冒险方式和时间预算，每次推荐最多 3 个未收藏目标。",
-  },
-  {
-    date: "2026-11-27", title: "网站修改公告上线",
-    text: "右上角铃铛现用于查看网站功能调整与修复记录，方便了解藏馆的最新变化。",
-  },
-  {
-    date: "2026-11-27", title: "九类藏品新增组合筛选",
-    text: "坐骑、宠物、鸟甲、乐谱、九宫幻卡、面部配饰、时尚配饰、肖像教材和表情动作，现支持按资料片版本与获取方式组合筛选，并可一键重置。",
-  },
-  {
-    date: "2026-11-27", title: "图鉴扩充至 3,414 个条目",
-    text: "扩充九类普通收藏目录，保留武器与工具的终阶段记录；藏品详情补充说明、属性和获取资料。",
-  },
-  {
-    date: "2026-11-27", title: "大目录浏览与搜索优化",
-    text: "图鉴分批显示，可继续加载更多藏品；搜索、筛选与进度统计均使用完整目录，同时优化手机浏览体验。",
-  },
-];
+const siteAnnouncements = [];
 function openAnnouncements() {
   showModal(
-    `<div class="simple-modal"><div class="eyebrow" style="margin-bottom:12px">WEBSITE UPDATES</div><h2 id="modal-title">网站修改公告</h2><p class="muted">在这里查看藏馆的功能更新、体验优化与问题修复。</p><div class="notice-list">${siteAnnouncements.map((entry) => `<div class="notice-entry">${icon("sparkles")}<div><strong>${esc(entry.title)}</strong><div>${esc(entry.text)}</div><small><time datetime="${esc(entry.date)}">${esc(entry.date)}</time></small></div></div>`).join("")}</div></div>`,
+    `<div class="simple-modal"><div class="eyebrow" style="margin-bottom:12px">WEBSITE UPDATES</div><h2 id="modal-title">网站修改公告</h2><p class="muted">在这里查看藏馆的功能更新、体验优化与问题修复。</p><div class="notice-list">${siteAnnouncements.length ? "" : '<p class="muted">暂无修改公告。</p>'}${siteAnnouncements.map((entry) => `<div class="notice-entry">${icon("sparkles")}<div><strong>${esc(entry.title)}</strong><div>${esc(entry.text)}</div><small><time datetime="${esc(entry.date)}">${esc(entry.date)}</time></small></div></div>`).join("")}</div></div>`,
     "announcements",
   );
 }

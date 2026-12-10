@@ -183,10 +183,8 @@ check("shared logout explains that upstream and other devices remain logged in",
   }
 });
 
-check("shared-auth announcement describes optional deployment without claiming production enablement", () => {
-  const entry = Array.from(run("siteAnnouncements")).find(x => x.title === "统一账号接入（可选部署模式）");
-  assert(entry); assert.match(entry.text, /由部署者配置启用后/); assert.match(entry.text, /默认仍使用本地账号/);
-  assert(!/已接入生产|默认启用 FF14WEB/.test(entry.text));
+check("website announcement history is cleared", () => {
+  assert.equal(run("siteAnnouncements.length"), 0);
 });
 
 check("3414 indexes; 96/192 batches; search includes last item", () => {
@@ -315,7 +313,8 @@ check("website announcements are shared updates rather than personal collection 
     const captured = run("announcementCapture"), entries = Array.from(run("siteAnnouncements"));
     assert.equal(captured.type, "announcements");
     assert.match(captured.html, /<h2 id="modal-title">网站修改公告<\/h2>/);
-    assert(entries.length > 0);
+    assert.equal(entries.length, 0);
+    assert.match(captured.html, /暂无修改公告/);
     assert.equal((captured.html.match(/class="notice-entry"/g) || []).length, entries.length);
     for (const entry of entries) {
       assert.match(entry.date, /^\d{4}-\d{2}-\d{2}$/);
