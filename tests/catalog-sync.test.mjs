@@ -48,21 +48,15 @@ test("exchange-only classification does not promote mixed acquisition methods",(
   const mixed=deriveExchanges([{type:"Gold Saucer",text:"20,000 MGP"},{type:"Quest",text:"A quest"}]);assert.equal(mixed.exchangeExclusive,false);
   const gem=deriveExchanges([{type:"FATE",text:"Rral Wuruq - Yak T'el - 700 Bicolor Gemstones (Rank 4)"}]);assert.deepEqual([gem.exchanges[0].region,gem.exchanges[0].expansion,gem.exchanges[0].rank],["亚克特尔树海","7.0",4]);
 });
-function assertOnlineImage(image) {
-  assert.match(image, /^\/api\/icon\?path=/);
-  const url=new URL(image,"http://collector.test");
-  assert.deepEqual([...url.searchParams.keys()],["path"]);
-  const source=url.searchParams.get("path");
-  assert.ok(/^ui\/icon\//.test(source)||/^https:\/\/huiji-public\.huijistatic\.com\//.test(source));
-  const sources=icons.sourcesFor(source);assert.ok(sources.length>0);
-  for(const upstream of sources)assert.equal(new URL(upstream).hostname,"huiji-public.huijistatic.com");
+function assertLocalImage(image) {
+  assert.match(image, /^assets\/[a-zA-Z0-9_-]+\.(?:webp|png|jpg|svg)$/);
 }
-test("catalog replacement accepts only allowlisted online image routes",async()=>{
-  const game="/api/icon?path="+encodeURIComponent("ui/icon/004000/004034.tex");
-  const wiki="/api/icon?path="+encodeURIComponent(icons.sourcesFor("mount:4035")[0]);
-  assert.equal(await validateCatalogImages({items:[{image:game},{image:game,previewImage:wiki}]}),2);
-  await assert.rejects(validateCatalogImages({items:[{image:game,previewImage:"assets/old-preview.webp"}]}));
-  for(const image of [undefined,"assets/missing.webp","assets/../escape.webp","https://ffxivcollect.com/image.webp","/api/icon?path="+encodeURIComponent("https://example.com/icon.png"),"/api/icon?path="+encodeURIComponent("ui/icon/004000/../../secret.tex")]) await assert.rejects(validateCatalogImages({items:[{image}]}));
+test("catalog replacement accepts only existing local image files",async()=>{
+  const local="assets/collect-mounts-1.webp";
+  const shared="assets/collect-frames.webp";
+  assert.equal(await validateCatalogImages({items:[{image:local},{image:local,previewImage:shared}]}),2);
+  await assert.rejects(validateCatalogImages({items:[{image:local,previewImage:"assets/old-preview.webp"}]}));
+  for(const image of [undefined,"assets/missing.webp","assets/../escape.webp","https://ffxivcollect.com/image.webp","/api/icon?path="+encodeURIComponent("ui/icon/004000/004034.tex")]) await assert.rejects(validateCatalogImages({items:[{image}]}));
 });
 test("asset CLI defaults to the portable current-catalog workflow",()=>{
   const options=parseArgs([]);assert.equal(options.expandApi,false);
@@ -76,12 +70,12 @@ test("shared icon discovery accepts only the expected official asset name",()=>{
   assert.equal(extractSharedIcon(html,"https://example.com/images/frame.webp"),null);
   assert.equal(extractSharedIcon(html,"https://ffxivcollect.com/images/orchestrion.webp"),null);
 });
-test("catalog snapshot has unique keys, complete API metadata and online Huiji images",async()=>{
+test("catalog snapshot has unique keys, complete API metadata and local images",async()=>{
   const catalog=JSON.parse(await readFile(new URL("../catalog.json",import.meta.url),"utf8"));
   assert.equal(new Set(catalog.items.map(item=>item.key)).size,catalog.items.length);
   assert.ok(catalog.meta.apiSync,"The checked-in catalog must contain a complete API synchronization snapshot.");
   assert.equal(catalog.meta.apiSync.total,catalog.items.length);assert.equal(catalog.meta.apiSync.ordinaryTotal,catalog.items.filter(item=>hasOwn(COLLECTION_ENDPOINTS,item.category)).length);
-  for(const item of catalog.items){assertOnlineImage(item.image);if(item.previewImage)assertOnlineImage(item.previewImage);assert.ok(item.collect);assert.ok(item.name&&item.source);if(item.collect.data)assert.equal(item.collect.data.id,item.id);assert.ok(item.ownedRate===null||(Number.isFinite(item.ownedRate)&&item.ownedRate>=0&&item.ownedRate<=100));}
+  for(const item of catalog.items){assertLocalImage(item.image);if(item.previewImage)assertLocalImage(item.previewImage);assert.ok(item.collect);assert.ok(item.name&&item.source);if(item.collect.data)assert.equal(item.collect.data.id,item.id);assert.ok(item.ownedRate===null||(Number.isFinite(item.ownedRate)&&item.ownedRate>=0&&item.ownedRate<=100));}
   assert.equal(catalog.items.find(item=>item.key==="emotes-217").name,"啦哩吼舞");assert.equal(catalog.items.find(item=>item.key==="emotes-198").name,"绅士舞步");
   const ozma=catalog.items.find(item=>item.key==="mounts-186");assert.equal(ozma.collect.data.item_id,24626);assert.ok(ozma.enhancedDescription.length>20);
 });

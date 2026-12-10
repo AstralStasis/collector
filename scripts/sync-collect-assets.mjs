@@ -4,14 +4,14 @@ import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { delay } from "../server/runtime.mjs";
 import fetch, { timeoutSignal } from "./http.mjs";
-import { mapCatalogImages } from "../server/huiji-icons.mjs";
+import { mapCatalogImages } from "../server/local-images.mjs";
 
 const { readFile, readdir, mkdir, writeFile, rename } = fs;
 
-// Build-time helper: maps collectible images to online Huiji icon routes; downloads no images.
+// Build-time helper: maps collectible images to verified local assets; downloads no images.
 // node scripts/sync-collect-assets.mjs [--expand-api --api-cache data/collect-cache]
 // node scripts/sync-collect-assets.mjs --catalog catalog.json [--offline]
-// --frame-previews remains accepted for compatibility; previews use online game icons.
+// --frame-previews remains accepted for compatibility; previews use local images.
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 export const API_CATEGORIES = Object.freeze({ mounts: "mounts", minions: "minions", emotes: "emotes", orchestrions: "orchestrions", bardings: "bardings", "triad-cards": "cards", facewear: "facewear", fashions: "fashions", frames: "frames" });
 const SHARED = { frames: "https://ffxivcollect.com/images/frame.webp", orchestrions: "https://ffxivcollect.com/images/orchestrion.webp" };
@@ -204,8 +204,14 @@ export async function syncAssets(options, log = message => console.log(message))
     }
     catalog = { ...catalog, items: [...byKey.values()] };
   }
-  const mapped = mapCatalogImages(catalog);
-  const imageMap = Object.fromEntries(mapped.items.map(item => [item.key || item.category + "-" + item.id, { image: item.image, ...(item.previewImage ? { previewImage: item.previewImage } : {}) }]));
+  const assetsDir = options.assetsDir || path.join(projectRoot, "assets");
+  const mapped = mapCatalogImages(catalog, path.dirname(assetsDir));
+  const imageMap = {};
+  for (const item of mapped.items) {
+    const metadata = await inspectLocal(item.image, { assetsDir });
+    if (!metadata) throw new Error("Missing local image: " + item.image);
+    imageMap[item.key || item.category + "-" + item.id] = { ...metadata, ...(item.previewImage ? { previewImage: item.previewImage } : {}) };
+  }
   const report = { entries: mapped.items.length, mapped: mapped.items.length, uniqueIcons: new Set(mapped.items.map(item => item.image)).size, downloaded: 0, downloadedBytes: 0, missing: [], failures: [], imageMap };
   if (!options.dryRun && options.cacheDir) {
     await atomicJson(path.join(options.cacheDir, "image-map.json"), imageMap);
@@ -216,7 +222,7 @@ export async function syncAssets(options, log = message => console.log(message))
 }
 
 export async function syncCatalogAssets({ catalog, root = projectRoot, cacheDir, log = message => console.log(message) } = {}) {
-  return syncAssets({ catalogData: catalog, cacheDir: cacheDir || path.join(root, "data/collect-assets"), expandApi: false }, log);
+  return syncAssets({ catalogData: catalog, assetsDir: path.join(root, "assets"), cacheDir: cacheDir || path.join(root, "data/collect-assets"), expandApi: false }, log);
 }
 
 export async function main(args = process.argv.slice(2)) {
@@ -226,7 +232,10 @@ export async function main(args = process.argv.slice(2)) {
     return;
   }
   const report = await syncAssets(options);
-  if (!options.dryRun && !options.expandApi) await atomicJson(options.catalog, mapCatalogImages(await readJson(options.catalog)));
+  if (!options.dryRun && !options.expandApi) {
+    const catalog = await readJson(options.catalog);
+    await atomicJson(options.catalog, { ...catalog, items: catalog.items.map(item => ({ ...item, ...report.imageMap[item.key || item.category + "-" + item.id] })) });
+  }
   if ((report.failures && report.failures.length) || (report.missing && report.missing.length)) process.exitCode = 1;
   return report;
 }

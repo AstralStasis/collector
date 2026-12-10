@@ -2,7 +2,7 @@ import path from "node:path";
 import {promises as fs} from "node:fs";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import fetch, {timeoutSignal} from "./http.mjs";
-import { mapCatalogImages, isOnlineIconRoute } from "../server/huiji-icons.mjs";
+import { mapCatalogImages, isLocalImagePath, projectRoot } from "../server/local-images.mjs";
 
 const {readFile, writeFile, mkdir, rename}=fs;
 
@@ -150,10 +150,12 @@ export async function loadSnapshots({cacheDirectory,offline=false}) {
   }
   return snapshots;
 }
-export async function validateCatalogImages(catalog) {
+export async function validateCatalogImages(catalog, root = projectRoot) {
   const images=new Set(catalog.items.flatMap(item=>[item.image, ...(item.previewImage ? [item.previewImage] : [])]));
   for(const image of images) {
-    if(!isOnlineIconRoute(image)) throw new Error("Catalog image is not a valid online icon route: "+image);
+    if(!isLocalImagePath(image)) throw new Error("Catalog image is not a safe local image path: "+image);
+    const info = await fs.stat(path.join(root, image));
+    if (!info.isFile() || !info.size) throw new Error("Catalog image is missing or empty: " + image);
   }
   return images.size;
 }
