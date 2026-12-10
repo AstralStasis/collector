@@ -5061,24 +5061,28 @@ html[data-theme] .main .list-mode .equipment-tags { margin: 0; }
   html[data-theme] .main .list-mode .card-foot { width: 100%; padding: 0 12px 10px 82px; }
 }
 
-/* Keep square game icons, including their corners, inside the 128px ring. */
+/* Use the entire card artwork cell as a rectangular image frame. */
 .collection-grid:not(.list-mode) .card-art::before {
-  top: 50%;
-  left: 50%;
-  width: 128px;
-  height: 128px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   box-sizing: border-box;
-  transform: translate(-50%, -50%);
+  border-radius: 0;
+  transform: none;
+}
+html[data-theme] .collection-grid:not(.list-mode) .card-art::before {
+  box-shadow: none;
 }
 .collection-grid:not(.list-mode) .card-art img {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 84px;
-  height: 84px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
   object-fit: contain;
   object-position: center;
-  transform: translate(-50%, -50%);
+  transform: none;
   filter: none;
   transition: none;
 }
