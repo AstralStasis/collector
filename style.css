@@ -976,9 +976,10 @@ button {
   cursor: pointer;
   padding: 7px 0;
 }
-.sort-select option,
-.filter-panel select option {
-  background: #192330;
+select option,
+select optgroup {
+  background-color: var(--surface, #192330);
+  color: var(--text, #eee9df);
 }
 .view-toggle {
   display: flex;
