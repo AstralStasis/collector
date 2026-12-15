@@ -126,6 +126,29 @@ for (const kind of ["sqlite", "mysql"]) {
       assert.deepEqual(sorted(f.app.store.catalog.items.map(item => item.key)), sorted(catalog.items.map(item => item.key)));
     });
 
+    await t.test("regional images stay isolated across gzip, filters and detail requests", async () => {
+      const local = f.app.store.catalog.items.find(x => x.image === "assets/cards-114.webp");
+      const url = "https://pub-e8764ea1aa4149bea4434ab409a5c6a0.r2.dev/1797231625654_cards-114.webp";
+      const headers = { "CF-IPCountry": "HK" };
+      const overseas = await f.request("/api/catalog", { headers, acceptEncoding: "gzip" });
+      assert.ok(overseas.headers["content-security-policy"].includes(new URL(url).origin));
+      const items = expectOk(overseas).items;
+      const mapped = items.find(x => x.key === local.key);
+      assert.equal(mapped.image, url);
+      assert.equal(mapped.localImage, local.image);
+      assert.equal(items.find(x => x.key === "bardings-29").image, "assets/bardings-29.webp");
+      const domestic = await f.request("/api/catalog", { headers: { "CF-IPCountry": "CN" }, acceptEncoding: "gzip" });
+      assert.deepEqual(expectOk(domestic).items.find(x => x.key === local.key), local);
+      const filtered = await f.request("/api/catalog?category=cards", { headers: { "X-Country-Code": "MO" } });
+      assert.deepEqual(expectOk(filtered).items.find(x => x.key === local.key), mapped);
+      const path = "/api/catalog/" + local.key;
+      for (const code of ["US", "TW", "jp", "HK", "CN", "XX", "T1", "ZZ", "", "CN, US"]) {
+        const detail = expectOk(await f.request(path, { headers: { "CF-IPCountry": code } }));
+        assert.deepEqual(detail, ["US", "TW", "jp", "HK"].includes(code) ? mapped : local, code);
+      }
+      assert.equal(local.image, "assets/cards-114.webp");
+    });
+
     await t.test("full public catalog preserves nested raw fields, count, keys and detail", async () => {
       const stored = f.app.store.catalog;
       const enriched = copy(stored);

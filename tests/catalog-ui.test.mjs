@@ -183,6 +183,20 @@ check("shared logout explains that upstream and other devices remain logged in",
   }
 });
 
+check("failed R2 artwork falls back once and stays local on rerender", () => {
+  const image = "https://example.test/123_test.webp", localImage = "assets/test.webp";
+  const attrs = run("imageAttributes");
+  assert.equal(attrs({ image, localImage }), `src="${image}" data-local-image="${localImage}"`);
+  const target = { tagName: "IMG", src: image, dataset: { localImage } };
+  listeners.error[0]({ target });
+  assert.equal(target.src, localImage);
+  assert.equal(target.dataset.localImage, undefined);
+  listeners.error[0]({ target });
+  assert.equal(target.src, localImage);
+  assert.equal(attrs({ image, localImage }), `src="${localImage}"`);
+  assert.equal(attrs({ image: localImage }), `src="${localImage}"`);
+});
+
 check("website announcement history is cleared", () => {
   assert.equal(run("siteAnnouncements.length"), 0);
 });

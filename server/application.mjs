@@ -12,6 +12,7 @@ import { credentials, revisionOf } from "./validation.mjs";
 import { hashPassword, verifyPassword } from "./auth.mjs";
 import { validateAuthDeployment } from "./auth-config.mjs";
 import { createFF14WebAuth } from "./ff14web-auth.mjs";
+import { preferR2, withR2Image, r2Origin } from "./regional-images.mjs";
 import iconServices from "./icon-service.cjs";
 const cookieName="eorzea_session";
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml"};
@@ -75,12 +76,14 @@ export async function createApplication({root,databasePath=path.join(root,"data/
   let catalogResponse;
   const sendCatalog=async(req,res,items)=>{
     const catalog=store.catalog,full=items===catalog.items;
-    if(catalogResponse && catalogResponse.catalog!==catalog)catalogResponse=undefined;
-    let representation;
-    if(full){
-      if(catalogResponse == null)catalogResponse={catalog,text:JSON.stringify({meta:catalog.meta,items,count:items.length})};
-      representation=catalogResponse;
-    }else representation={text:JSON.stringify({meta:catalog.meta,items,count:items.length})};
+    const overseas=preferR2(req.headers), variant=overseas?"r2":"local";
+    if(!catalogResponse || catalogResponse.catalog!==catalog)catalogResponse={catalog};
+    let representation=full && catalogResponse[variant];
+    if(!representation){
+      const selected=overseas?items.map(withR2Image):items;
+      representation={text:JSON.stringify({meta:catalog.meta,items:selected,count:items.length})};
+      if(full)catalogResponse[variant]=representation;
+    }
     const compressed=acceptsGzip(req.headers["accept-encoding"]);
     if(compressed && representation.gzip == null)representation.gzip=compressCatalog(representation.text);
     const payload=compressed?await representation.gzip:representation.text;
@@ -175,7 +178,7 @@ export async function createApplication({root,databasePath=path.join(root,"data/
       return sendCatalog(req,res,items);
     }
     const itemMatch=pathname.match(/^\/api\/catalog\/([a-z]+-\d+)$/);
-    if(itemMatch&&method==="GET"){const item=store.catalog.items.find(x=>x.key===itemMatch[1]);if(!item)throw new ApiError(404,"item_not_found","图鉴条目不存在。");return json(res,200,item);}
+    if(itemMatch&&method==="GET"){const item=store.catalog.items.find(x=>x.key===itemMatch[1]);if(!item)throw new ApiError(404,"item_not_found","图鉴条目不存在。");return json(res,200,preferR2(req.headers)?withR2Image(item):item);}
     const known=["/api/archive","/api/auth/register","/api/auth/login","/api/auth/logout","/api/profile","/api/preferences","/api/wishlist","/api/plan"];
     const collectionMatch=pathname.match(/^\/api\/collection\/([a-z]+-\d+)$/);
     if(!known.includes(pathname)&&!collectionMatch)throw new ApiError(404,"not_found","接口不存在。");
@@ -223,7 +226,7 @@ export async function createApplication({root,databasePath=path.join(root,"data/
     return json(res,200,await store.saveArchive(session.userId,a,revision));
   }
   const server=http.createServer(async(req,res)=>{
-    const requestId=randomUUID();res.setHeader("X-Request-Id",requestId);res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","strict-origin-when-cross-origin");res.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+    const requestId=randomUUID();res.setHeader("X-Request-Id",requestId);res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","strict-origin-when-cross-origin");res.setHeader("Content-Security-Policy",`default-src 'self'; img-src 'self' data: ${r2Origin}; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`);
     try{
       const url=new URL(req.url,"http://localhost");let pathname;try{pathname=decodeURIComponent(url.pathname);}catch{throw new ApiError(400,"invalid_path","路径格式无效。");}
       if(pathname.includes("..")||pathname.includes("\\")||pathname.split("/").some(s=>s.startsWith(".")))throw new ApiError(403,"forbidden","禁止访问。");
